@@ -85,6 +85,11 @@ Without them the total is 1,342, the figure in the corpus view.
 | PURLs | 4,189 | 4,189 | 4,189 |
 
 "Content hash" means the fields the pilot reads (`checksums`).
+What is hashed is the component's published package, not an installed copy.
+For Juice Shop's `kind-of` 3.2.2 and `ansi-regex` 5.0.1, the recorded SHA-512
+equals the value the npm registry publishes for the package archive (checked 2026-12-26).
+A containment link means the inner component is installed in the outer component's folder.
+All 278 agree with the recorded install paths.
 
 ## 4. A small loss spreads
 

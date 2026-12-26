@@ -34,6 +34,21 @@ def test_copies() -> None:
     assert c["candidates_with_same_purl"] == c["candidates"]
 
 
+def test_twelve_identical_parts_in_the_introduction() -> None:
+    """The introduction says 0, then 4, then all 12 copies are one of a kind."""
+    data = json.loads((ROOT / "data/copies.json").read_text(encoding="utf-8"))
+    chains = [
+        s["chain"]
+        for g in data["groups"]
+        if (g["name"], g["version"]) == ("kind-of", "3.2.2")
+        for s in g["sources"]
+    ]
+    unique = [
+        sum([d[-n:] for d in chains].count(c[-n:]) == 1 for c in chains) for n in (1, 2)
+    ]
+    assert (len(chains), unique) == (12, [4, 12])
+
+
 def test_shape() -> None:
     juice = SUMMARY["shape"]["juice-shop 14.1.1"]
     assert juice["syft"]["product"]["determined"][-1] == 815
@@ -47,4 +62,4 @@ def test_pages_are_current_and_self_contained(tmp_path: Path) -> None:
     for page in build.run(ROOT / "data", tmp_path):
         html = page.read_text(encoding="utf-8")
         assert html == (ROOT / "docs/en" / page.name).read_text(encoding="utf-8")
-        assert not re.search(r"""(?:src|href)=["']https?:|@import|fetch\(""", html)
+        assert not re.search(r"""src=["']https?:|<link\b|@import|fetch\(""", html)

@@ -13,6 +13,28 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ---
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- "SBOMs for Engineers" (`engineers.html`): an introduction that defines each
+  term before using it, linked first from the overview and the menu.
+- A strip on each view that names the program, the formats, the converter, the
+  evidence used, and how to read the picture.
+- Definitions on hover, focus or tap for the terms that carry a dotted underline.
+
+### Changed
+
+- Each view names the converter and uses one word for one thing: component
+  record, counterpart, dependency link.
+- Each view says what is hashed (the published package) and what contains what
+  (the folder a component is installed in).
+- Print-resolution figures and thumbnails recaptured. Each figure includes its strip.
+- `tools/figures.py` captures a card by name instead of by page position.
+- `FINDINGS.md` states what the content hash covers and what a containment link means.
+
+---
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
@@ -163,7 +185,8 @@ git push origin :refs/tags/vX.Y.Z
 
 ## Links
 
-[Unreleased]: https://github.com/structural-explainability/se-explore-sbom/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/structural-explainability/se-explore-sbom/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/structural-explainability/se-explore-sbom/releases/tag/v0.2.0
 [0.1.0]: https://github.com/structural-explainability/se-explore-sbom/releases/tag/v0.1.0
 
 <!-- markdownlint-enable MD024 -->

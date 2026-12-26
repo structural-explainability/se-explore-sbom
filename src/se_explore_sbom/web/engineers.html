@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBOMs for Engineers</title>
+<style>/*BASE_CSS*/
+main { max-width: 900px; } p, li { font-size: 16px; line-height: 1.6; } h2 { font-size: 20px; margin-bottom: 8px; }
+dfn { font-style: normal; font-weight: 700; } .card { padding: 20px 22px; }
+.step { color: var(--ink2); font-size: 13px; margin: 0 0 2px; }
+.purl { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 12px; }
+.purl span { display: block; border-top: 3px solid var(--axis); padding: 5px 8px; background: var(--wash); }
+.purl b { display: block; font: 600 17px ui-monospace, Consolas, monospace; } .purl small { color: var(--ink2); font-size: 13px; }
+.flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px 12px; align-items: center; margin: 12px 0; }
+.box { border: 1.5px solid var(--axis); border-radius: 8px; padding: 9px 12px; font-size: 14px; } .box b { display: block; font-size: 16px; }
+.via { text-align: center; font-size: 14px; } .via b { display: block; font-size: 16px; } .src { grid-row: span 2; } .via small { display: none; }
+@media (max-width: 620px) { .flow { grid-template-columns: 1fr; } .src { grid-row: auto; } .via { margin-top: 8px; } .via small { display: block; color: var(--ink2); } .via::after { content: "↓"; } }
+@media (min-width: 621px) { .via::after { content: "→"; font-size: 20px; line-height: 1; } }
+.nest, .nest div { border: 2px solid var(--axis); border-radius: 8px; padding: 9px 13px 13px; margin: 8px 0 0; font-size: 14px; } .nest { max-width: 430px; margin: 12px 0 14px; } .nest div div { border-color: var(--blue); background: var(--wash); padding-bottom: 9px; }
+blockquote { margin: 12px 0; padding: 4px 0 4px 16px; border-left: 4px solid var(--blue); font-size: 19px; line-height: 1.45; }
+.twelve { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin: 12px 0; }
+.part { border: 2px solid var(--axis); border-radius: 8px; padding: 8px 10px; font-size: 13px; min-height: 84px; overflow-wrap: anywhere; }
+.part b { display: block; font-size: 14px; } .part.many { border-color: var(--orange); } .part.one { border-color: var(--blue); background: var(--wash); }
+.part em { display: block; font-style: normal; color: var(--ink2); margin-top: 3px; }
+#ask .seg { flex-wrap: wrap; } .view { display: grid; grid-template-columns: 220px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--grid); align-items: start; }
+.view img { width: 100%; border: 1px solid var(--border); border-radius: 6px; display: block; } .view p { margin: 0 0 6px; }
+@media (max-width: 620px) { .view { grid-template-columns: 1fr; } .view img { max-width: 300px; } }
+table { font-size: 14px; } td:first-child { font-weight: 600; } .yes { color: var(--blue); font-weight: 600; } .no { color: var(--orange); font-weight: 600; }
+</style></head><body><main><nav></nav>
+<h1>SBOMs for Engineers</h1>
+<p class="lead">For anyone who knows that things are built from parts, and has never seen an SBOM. Each term is introduced before it is used. One real program, and one small part inside it, carry the whole page.</p>
+
+<div class="card"><p class="step">1. The part</p><h2>Component</h2>
+<p>Most software is assembled, not written from scratch. A program may include a thousand ready-made parts, written by other people. Each of those parts is a <dfn>component</dfn>.</p>
+<p>Our program is <b>Juice Shop</b>, version 14.1.1, a practice web store used to teach security. It has 1,115 components. Among them is a small part named <b>kind-of</b>, version 3.2.2. It tells a program what kind of value it has been given.</p></div>
+
+<div class="card"><p class="step">2. The parts list</p><h2>SBOM</h2>
+<p>A bill of materials lists every part in a machine. A <dfn>software bill of materials</dfn>, or <dfn>SBOM</dfn>, lists every component in a program. When a component turns out to be defective or dangerous, the SBOM tells you whether you have it.</p></div>
+
+<div class="card"><p class="step">3. One entry in the parts list</p><h2>Component record</h2>
+<p>An SBOM has one entry for each component. We call that entry a <dfn>component record</dfn>. The component is the part. The component record is what the list says about the part.</p>
+<p>Here is part of a real component record for kind-of, from the SBOM for Juice Shop.</p>
+<div class="scroll"><table id="record"></table></div>
+<p style="margin-top:14px">The <dfn>PURL</dfn> (package URL) is written in a standard way. Read it in pieces:</p>
+<div class="purl"><span><b>pkg:</b><small>this is a PURL</small></span><span><b>npm/</b><small>the public catalog it comes from</small></span><span><b>kind-of</b><small>its name</small></span><span><b>@3.2.2</b><small>its version</small></span></div>
+<p>The <dfn>hash</dfn> is a fingerprint. What is fingerprinted is the component’s <b>published package</b>: the file you download from the catalog, here <code>kind-of-3.2.2.tgz</code>. Change anything in that file and the hash changes. Download the same file a thousand times and the hash is the same every time. SHA-512 is the name of the method used to compute this one.</p></div>
+
+<div class="card"><p class="step">4. Two ways to write the same list</p><h2>Format (CycloneDX and SPDX)</h2>
+<p>Two companies can record the same parts on differently designed forms. A <dfn>format</dfn> is the design of the form: which facts go where, and what each one is called. SBOMs have two widely used formats, <b>CycloneDX</b> and <b>SPDX</b>.</p>
+<p>Here is the same kind-of component, recorded in each.</p>
+<div class="scroll"><table id="formats"></table></div>
+<p style="margin-top:12px">The facts are the same. The names of the fields often differ, and each list gives the record its own identifier.</p></div>
+
+<div class="card"><p class="step">5. From one form to the other</p><h2>Converter (cdx2spdx and Syft)</h2>
+<p>A <dfn>converter</dfn> is a program that reads an SBOM in one format and writes an SBOM in another. Think of a clerk copying a parts list onto a different company’s form.</p>
+<p>In this study, every conversion goes from CycloneDX to SPDX. The list that goes in is the <dfn>source SBOM</dfn>. The list that comes out is the <dfn>converted SBOM</dfn>. We compare two converters: <b>cdx2spdx</b> (say “C-D-X to S-P-D-X”), and <b>Syft</b>, which is best known for making SBOMs and can also convert them.</p>
+<div class="flow"><div class="box src"><b>Source SBOM</b>Juice Shop, in CycloneDX<br>1,115 component records</div>
+<div class="via"><small>The source SBOM, converted by</small><b>cdx2spdx</b></div><div class="box"><b>Converted SBOM</b>Juice Shop, in SPDX, by cdx2spdx</div>
+<div class="via"><small>The same source SBOM, converted by</small><b>Syft</b></div><div class="box"><b>Converted SBOM</b>Juice Shop, in SPDX, by Syft</div></div></div>
+
+<div class="card"><p class="step">6. The question</p><h2>Correspondence</h2>
+<p>Structural Explainability asks when we can say something is still the same, and what evidence supports it. Here, the question is:</p>
+<blockquote>Which component record in the converted SBOM came from which component record in the source SBOM, and how do we know?</blockquote>
+<p>Two records that belong together this way are <dfn>counterparts</dfn>. The full pairing of records is a <dfn>correspondence</dfn>. The converters hand us a new list. They do not hand us the pairing.</p></div>
+
+<div class="card"><p class="step">7. What we have to go on</p><h2>Evidence</h2>
+<p><dfn>Evidence</dfn> is what the two SBOMs record that can support, or rule out, a pairing. We use three kinds:</p>
+<ul><li><b>Hash.</b> Do both component records describe the same published package? Compare the two fingerprints.</li>
+<li><b>Containment.</b> Which component’s folder is this one installed inside? A <dfn>containment</dfn> link records that. The inner component is <i>contained by</i> the outer one.</li>
+<li><b>Dependency.</b> Which component needs which other one to work? A <dfn>dependency</dfn> link records that.</li></ul>
+<div class="nest" role="img" aria-label="Juice Shop's folder contains is-number, whose folder contains kind-of"><span>Juice Shop’s folder</span><div><span>is-number 3.0.0, and its folder</span><div><span>kind-of 3.2.2</span></div></div></div>
+<p>In this picture, kind-of is <b>contained by</b> is-number, because it is installed in is-number’s folder. Separately, is-number <b>depends on</b> kind-of, because it needs kind-of to work. Containment says where a component is. Dependency says what a component needs.</p>
+<p>A hash cannot see any of this. It describes the package that was downloaded, not the place where a copy was installed.</p>
+<p>Evidence helps only if the converter kept it. The clerk may leave things off the new form, and each converter leaves off something different.</p>
+<div class="scroll"><table><tr><th>In the source SBOM (Juice Shop, CycloneDX)</th><th>Kept by cdx2spdx?</th><th>Kept by Syft?</th></tr>
+<tr><td>1,115 hashes</td><td class="yes">All</td><td class="no">None</td></tr>
+<tr><td>278 containment links</td><td class="yes">All</td><td class="no">None</td></tr>
+<tr><td>1,775 dependency links</td><td class="no">All but 71</td><td class="yes">All</td></tr>
+<tr><td>1,115 PURLs</td><td class="yes">All</td><td class="yes">All</td></tr></table></div>
+<p style="margin-top:12px"><b>Why not just use the PURL?</b> Whether the PURL survives is one of the things we want to find out. If we used it to make the pairs, every pair would agree by design, and the agreement would tell us nothing. We pair first, then compare PURLs.</p>
+<p><b>Why not the identifier?</b> A converter may write any identifier it likes. When the new one resembles the old one, that is a clue, so we use it only as a check afterward.</p></div>
+
+<div class="card" id="ask"><p class="step">8. Your turn</p><h2>How would you tell twelve identical parts apart?</h2>
+<p>Imagine twelve identical bolts in one machine. Juice Shop has the software version of that: twelve installed copies of kind-of 3.2.2, each with its own component record in the source SBOM.</p>
+<p>What would you look at? Decide first, then try each one.</p>
+<div id="look"></div><div class="twelve" id="twelve"></div><p id="told" aria-live="polite" style="min-height:78px"></p>
+<div class="legend"><span><i style="background:var(--blue)"></i>one of a kind</span><span><i style="background:var(--orange)"></i>looks the same as another copy</span></div></div>
+
+<div class="card"><p class="step">9. The four views</p><h2>What we found, in pictures</h2><div id="views"></div></div>
+
+<div class="card"><p class="step">10. The limit</p><h2>What two lists cannot tell us</h2>
+<p>We are reading the two SBOMs. We did not watch the converter work. Pairing by containment or dependency assumes that the converter copied those links faithfully. If it did not, a single confident answer could still be wrong.</p>
+<p>To know what the converter actually did, we would need its own record of which entry became which.</p></div>
+
+<div class="card"><h2>Terms</h2><div class="scroll"><table id="terms"></table></div></div>
+
+<p>In <a href="https://structural-explainability.github.io/se-explore-jigsaw/en/">SE Explore: Puzzles</a>, whether a puzzle is complete depends on what you mean by <i>complete</i>. Here, whether we can say it is the same component depends on what you accept as <i>evidence</i>.</p>
+<p class="basis registered"><b>Recorded.</b> The component records come from the pilot’s preserved documents, shortened here to the fields discussed.</p>
+<p class="basis exploratory"><b>Exploratory.</b> The matches by containment and dependency, and the counts of what each converter kept, were computed after the registered results were known.</p>
+<p class="basis hypothetical"><b>Illustration.</b> The clerk and the bolts are comparisons, not part of the study.</p>
+</main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
+const g = DATA.groups.find(x => x.name === 'kind-of' && x.version === '3.2.2');
+const s = g.sources.find(x => x.ref.startsWith('is-number@')), t = g.targets[s.options.at(-1)[0]];
+const code = x => el('code', {}, x), hash = g.sha512.slice(0, 16) + '…';
+const rows = (host, head, body) => $(host).append(el('tr', {}, ...head.map(h => el('th', {}, h))), ...body.map(r => el('tr', {}, ...r.map(c => el('td', {}, c)))));
+rows('#record', ['What it records', 'In this component record', 'In plain words'], [
+  ['Name', code(g.name), 'What the part is called'], ['Version', code(g.version), 'Which revision of the part'],
+  ['PURL', code(g.purl), 'A standard catalog number'], ['Hash (SHA-512)', code(hash), `A fingerprint, ${g.sha512.length} characters long, shortened here`],
+  ['Identifier', code(s.ref), 'What this list calls this one entry']]);
+rows('#formats', ['What it records', 'CycloneDX component record', 'SPDX component record (written by cdx2spdx)'], [
+  ['Name', line(code('name'), ': ' + g.name), line(code('name'), ': ' + g.name)],
+  ['Version', line(code('version'), ': ' + g.version), line(code('versionInfo'), ': ' + g.version)],
+  ['PURL', line(code('purl'), ': ' + g.purl), line(code('externalRefs'), ': ' + t.purl)],
+  ['Hash', line(code('hashes'), ': SHA-512 ' + hash), line(code('checksums'), ': SHA512 ' + hash)],
+  ['Identifier', line(code('bom-ref'), ': ' + s.ref), line(code('SPDXID'), ': ' + t.ref)]]);
+
+const up = (x, n) => x.chain.at(-n) || 'Juice Shop';
+const LOOK = {
+  purl: ['Catalog number (PURL)', () => g.purl, 'All twelve have the same PURL. A catalog number names the kind of part, not which one of the twelve you are holding.'],
+  hash: ['Fingerprint (hash)', () => 'hash ' + g.sha512.slice(0, 8) + '…', 'All twelve have the same hash. They were all installed from the same published package, and the hash describes that package, not where each copy went.'],
+  one: ['What it is inside', x => 'inside ' + up(x, 1), 'Four are now one of a kind. The other eight sit inside just two kinds of component, because those are installed several times too. The containers are copies themselves.'],
+  two: ['And what that is inside', x => 'inside ' + up(x, 1) + ', inside ' + up(x, 2), 'All twelve are one of a kind. cdx2spdx kept every containment link, so the same description picks out one component record in its converted SBOM for each of the twelve, if it copied those links faithfully.']
+};
+let look = query.get('look');
+function paint() {
+  const L = LOOK[look], text = x => L ? L[1](x) : '', n = {};
+  g.sources.forEach(x => { n[text(x)] = (n[text(x)] || 0) + 1; });
+  $('#twelve').replaceChildren(...g.sources.map(x => el('div', { class: 'part ' + (L ? n[text(x)] === 1 ? 'one' : 'many' : '') }, el('b', {}, 'kind-of 3.2.2'), el('em', {}, text(x)))));
+  $('#told').textContent = L ? L[2] : 'Twelve component records. Nothing chosen yet.';
+}
+seg($('#look'), Object.entries(LOOK).map(([k, v]) => [k, v[0]]), () => look, k => { look = k; paint(); }); paint();
+
+$('#views').append(...[
+  ['copies', 'Which copy is which?', 'You just did this for twelve component records. Juice Shop has 189 such records in all, in 52 groups of identical copies. This view uses the cdx2spdx conversion, which kept hashes and containment links.'],
+  ['shape', 'Known by its connections', 'Erase every label from a wiring diagram. Could you still recognize the parts by how they connect? Syft dropped the hashes but kept every dependency link, and those links alone match 815 of 1,115 component records. cdx2spdx left out 71 of 1,775 dependency links, and the same method then matches only 11. Each component is known by its neighbors, so a small loss spreads.'],
+  ['field', 'What the evidence settles', 'Now eight programs, not one. Each square is one component record in a source SBOM. Choose which evidence to accept, and see which records can be paired after each converter, cdx2spdx and Syft.'],
+  ['worlds', 'Every way it could have gone', 'Take three identical component records and draw every way they could pair with the converted ones. Cross out the ways your assumptions forbid. Whatever is true in all the rest, you know, even if you never learn which one happened.']
+].map(([f, h, p]) => el('div', { class: 'view' }, el('a', { href: f + '.html' }, el('img', { src: `assets/${f}.png`, alt: h })), el('div', {}, el('p', {}, el('a', { href: f + '.html' }, el('b', {}, h))), el('p', {}, p)))));
+
+rows('#terms', ['Term', 'Like', 'In this study'], Object.values(TERMS));
+</script></body></html>

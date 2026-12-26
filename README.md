@@ -31,6 +31,8 @@ These pages accompany the ChainSEC 2027 poster,
 | [What the evidence settles](docs/en/field.html)     | How does the admitted evidence change what can be determined?          |
 | [Every way it could have gone](docs/en/worlds.html) | Which claims hold whatever happened?                                   |
 
+New to SBOMs? Start with [SBOMs for Engineers](docs/en/engineers.html).
+
 Explore online at
 [structural-explainability.github.io/se-explore-sbom](https://structural-explainability.github.io/se-explore-sbom/en/),
 or open `docs/en/index.html` in a browser.

@@ -7,13 +7,14 @@ canvas { display: block; width: 100%; } .total { font-size: 34px; font-weight: 6
 #basis { min-height: 48px; }
 </style></head><body><main><nav></nav>
 <h1>What the evidence settles</h1>
-<p class="lead">Eight CycloneDX SBOMs, 4,189 components, two converters. Each square is one component, in the same place on both sides. Choose what may count as evidence and see which components have exactly one possible counterpart. The documents never change. Only what you admit does.</p>
-<div class="controls"><div><span class="label">Content hashes</span><div id="hash"></div></div><label class="check"><input type="checkbox" id="contains"> Containment (what is nested in what)</label><label class="check"><input type="checkbox" id="depends"> Dependencies (what needs what)</label></div>
+<p class="lead">Choose what may count as <span class="t" data-t="evidence">evidence</span>, and see which <span class="t" data-t="record">component records</span> have exactly one possible <span class="t" data-t="counterpart">counterpart</span> after each conversion. The SBOMs never change. Only the evidence you accept does.</p>
+<div id="facts"></div>
+<div class="controls"><div><span class="label">Hashes (same published package)</span><div id="hash"></div></div><label class="check"><input type="checkbox" id="contains"> Containment (what is installed inside what)</label><label class="check"><input type="checkbox" id="depends"> Dependencies (what needs what)</label></div>
 <div id="basis"></div>
-<div class="card"><div class="legend"><span><i style="background:var(--blue)"></i>one possible counterpart</span><span><i style="background:var(--orange)"></i>several</span><span><i style="background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--axis)"></i>evidence here, no match there</span><span><i style="background:var(--silent)"></i>no admitted evidence</span></div>
+<div class="card" id="squares"><div class="legend"><span><i style="background:var(--blue)"></i>one possible counterpart</span><span><i style="background:var(--orange)"></i>several possible counterparts</span><span><i style="background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--axis)"></i>evidence in the source SBOM, nothing matching in the converted one</span><span><i style="background:var(--silent)"></i>no accepted evidence to use</span></div>
 <div class="two"><div><div class="total num" id="t0"></div><p class="has" id="h0"></p><canvas id="c0" role="img" aria-label="Component status after cdx2spdx conversion"></canvas></div><div><div class="total num" id="t1"></div><p class="has" id="h1"></p><canvas id="c1" role="img" aria-label="Component status after Syft conversion"></canvas></div></div>
 <p id="say" style="margin:12px 0 0"></p></div>
-<div class="card"><h2>What each converter leaves to reason with</h2><p class="lead">Records that carry each kind of evidence, source to converted.</p><div class="scroll" id="kept"></div></div>
+<div class="card"><h2>What each converter kept</h2><p class="lead">How much of each kind of evidence is in the eight source SBOMs, and in the SBOMs that cdx2spdx and Syft wrote from them.</p><div class="scroll" id="kept"></div></div>
 <details><summary>All twelve choices</summary><div class="scroll" id="table"></div></details>
 </main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
 const S = DATA.sources, CON = ['cdx2spdx', 'syft'], LABEL = { cdx2spdx: 'cdx2spdx', syft: 'Syft' };
@@ -31,6 +32,12 @@ function layout(W) {
 function draw() {
   const k = key(), dpr = devicePixelRatio || 1, col = { 1: css('--blue'), 2: css('--orange'), 0: css('--surface'), '-': css('--silent') }, axis = css('--axis'), ink2 = css('--ink2');
   const T = totals(k);
+  const used = [];
+  if (hash !== 'none') used.push([term('hash', 'Hash'), `: the two component records carry the same fingerprint of the published package${hash === 'strong' ? ', computed by a SHA-2 method' : ''}. `]);
+  if ($('#contains').checked) used.push([term('containment', 'Containment'), ': which component’s folder this one is installed inside. Only Juice Shop 14.1.1 records it. ']);
+  if ($('#depends').checked) used.push([term('dependency', 'Dependency'), ': which component needs which. Four of the eight SBOMs record it. ']);
+  facts({ program: `Eight programs, ${fmt(N)} component records`, source: 'CycloneDX', converter: 'cdx2spdx (left) and Syft (right)', converted: 'SPDX', evidence: used.length ? used.flat() : 'None accepted.',
+    marks: ['Each square is one component record in a source SBOM, in the same place on both sides. Blue means ', term('settled', 'settled'), ': exactly one possible counterpart in the SBOM that converter wrote.'] });
   CON.forEach((c, q) => {
     const cv = $('#c' + q), W = cv.clientWidth, L = geo[q] = layout(W); cv.width = W * dpr; cv.height = L.H * dpr; cv.style.height = L.H + 'px';
     const g = cv.getContext('2d'); g.scale(dpr, dpr); g.font = '12px system-ui';
@@ -38,31 +45,31 @@ function draw() {
       for (let i = 0; i < st.length; i++) { const x = (i % L.cols) * L.cell, yy = y + Math.floor(i / L.cols) * L.cell, z = L.cell - 1; g.fillStyle = col[st[i]]; g.fillRect(x, yy, z, z);
         if (st[i] === '0') { g.strokeStyle = axis; g.lineWidth = 1; g.strokeRect(x + .5, yy + .5, z - 1, z - 1); } } });
     $('#t' + q).textContent = `${LABEL[c]}: ${fmt(T[q][1])} settled`;
-    $('#h' + q).textContent = `${fmt(T[q][2])} with several, ${fmt(T[q][0])} with no match, ${fmt(T[q]['-'])} with no admitted evidence`;
+    $('#h' + q).textContent = `${fmt(T[q][2])} with several possible, ${fmt(T[q][0])} with nothing matching, ${fmt(T[q]['-'])} with no accepted evidence`;
   });
   const rel = key().slice(-2) !== '00', b = $('#basis');
-  if (!rel && hash !== 'none') { b.innerHTML = `<p class="basis registered"><b>Registered result (Freeze 04, ${hash === 'all' ? 'baseline' : 'restricted'} policy).</b> These are the recorded classifications for these 16 routes. The full record also has three small routes from SPDX sources, which bring the total to 8,386 occurrences.</p>`; }
-  else if (hash === 'none' && !rel) b.innerHTML = '<p class="basis"><b>Nothing admitted.</b> With no evidence, no component is told from any other.</p>';
-  else b.innerHTML = '<p class="basis exploratory"><b>Exploratory.</b> Relationships are used by comparing neighbors round by round. This assumes a one-to-one correspondence that keeps the admitted relationships. A kind of evidence counts only where both documents record it between components. The product’s own arrows are left out.</p>';
+  if (!rel && hash !== 'none') { b.innerHTML = `<p class="basis registered"><b>Registered result (Freeze 04, ${hash === 'all' ? 'baseline' : 'restricted'} policy).</b> These are the recorded classifications for these 16 conversions (eight SBOMs, two converters). The full record also has three small conversions that start from SPDX, which bring the total to 8,386 component records checked.</p>`; }
+  else if (hash === 'none' && !rel) b.innerHTML = '<p class="basis"><b>Nothing accepted.</b> With no evidence, no component record is told from any other.</p>';
+  else b.innerHTML = '<p class="basis exploratory"><b>Exploratory.</b> Containment and dependency links are used by comparing linked component records round by round. This assumes a one-to-one correspondence that keeps the accepted links. A kind of evidence counts only where both SBOMs record it between components. Links from the program itself are left out.</p>';
   const same = CON.map(c => S.reduce((a, s) => [a[0] + s.routes[c].purl[k][0], a[1] + s.routes[c].purl[k][1]], [0, 0]));
   const sum = same[0][0] + same[1][0];
   $('#say').textContent = sum ? `Checked afterward: ${fmt(same[0][1] + same[1][1])} of ${fmt(sum)} settled pairs record the same PURL. The PURL was never used to match. A square that is not blue is not a lost component or a changed PURL. It means this evidence cannot say.` : 'Nothing is settled, and nothing is shown to be lost.';
 }
 CON.forEach((c, q) => { const cv = $('#c' + q); cv.onmouseleave = hideTip; cv.onmousemove = ev => { const L = geo[q], r = cv.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left) / L.cell), y = ev.clientY - r.top;
   for (let b = 0; b < S.length; b++) { const B = L.blocks[b], row = Math.floor((y - B.y) / L.cell), i = row * L.cols + x; if (row < 0 || row >= B.rows || x >= L.cols || i >= S[b].components.length) continue;
-    const say = { 1: 'one possible counterpart', 2: 'several possible counterparts', 0: 'no match', '-': 'no admitted evidence' };
-    return showTip(ev, line(el('b', {}, S[b].components[i])), ...CON.map(d => line(`${LABEL[d]}: ${say[S[b].routes[d].status[key()][i]]}`)), line(`Hashes in source: ${S[b].algorithms[i].join(', ') || 'none'}`)); }
+    const say = { 1: 'one possible counterpart', 2: 'several possible counterparts', 0: 'nothing matching', '-': 'no accepted evidence' };
+    return showTip(ev, line(el('b', {}, S[b].components[i])), ...CON.map(d => line(`${LABEL[d]}: ${say[S[b].routes[d].status[key()][i]]}`)), line(`Hash methods in the source SBOM: ${S[b].algorithms[i].join(', ') || 'none'}`)); }
   hideTip(); }; });
 seg($('#hash'), [['all', 'All recorded'], ['strong', 'SHA-2 only'], ['none', 'None']], () => hash, v => { hash = v; draw(); });
 $('#contains').onchange = $('#depends').onchange = draw; addEventListener('resize', draw); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 {
-  const kinds = [['hashes', 'Components with a content hash'], ['purl', 'Components with a PURL'], ['contains', 'Containment links between components'], ['depends', 'Dependency arrows between components'], ['product_depends', 'Dependency arrows from the product'], ['path', 'Install path (npm)']];
+  const kinds = [['hashes', 'Component records with a hash'], ['purl', 'Component records with a PURL'], ['contains', 'Containment links between components'], ['depends', 'Dependency links between components'], ['product_depends', 'Dependency links from the program itself'], ['path', 'Install path: the folder it is installed in (npm)']];
   const add = f => S.reduce((a, s) => a + f(s), 0), W = 220;
   const bar = (n, max) => { const s = sv('svg', { width: W, height: 12, 'aria-hidden': 'true' }, sv('rect', { x: .5, y: .5, width: W - 1, height: 11, rx: 3, fill: 'none', stroke: 'var(--axis)' })); if (n) s.append(sv('rect', { x: 0, y: 0, width: Math.max(3, W * n / max), height: 12, rx: 3, fill: 'var(--blue)' })); return s; };
-  $('#kept').append(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Evidence'), el('th', { class: 'n' }, 'Source'), el('th', {}, 'cdx2spdx'), el('th', {}, 'Syft'))), el('tbody', {}, ...kinds.map(([k, t]) => { const a = add(s => s.records[k]);
+  $('#kept').append(el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Evidence'), el('th', { class: 'n' }, 'Source SBOMs'), el('th', {}, 'cdx2spdx'), el('th', {}, 'Syft'))), el('tbody', {}, ...kinds.map(([k, t]) => { const a = add(s => s.records[k]);
     return el('tr', {}, el('td', {}, t), el('td', { class: 'n' }, fmt(a)), ...CON.map(c => { const n = add(s => s.routes[c].records[k]); return el('td', {}, bar(n, a), ' ', el('span', { class: 'num' }, fmt(n))); })); }))));
   const nm = { all: 'All recorded', strong: 'SHA-2 only', none: 'None' };
-  $('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Hashes', 'Containment', 'Dependencies', 'Converter', 'One', 'Several', 'No match', 'No evidence'].map((h, i) => el('th', { class: i > 3 ? 'n' : '' }, h)))), el('tbody', {}, ...Object.keys(S[0].routes.syft.status).flatMap(k => totals(k).map((n, q) => el('tr', {}, el('td', {}, nm[k.slice(0, -2)]), el('td', {}, k.at(-2) === '1' ? 'yes' : ''), el('td', {}, k.at(-1) === '1' ? 'yes' : ''), el('td', {}, LABEL[CON[q]]), ...[1, 2, 0, '-'].map(x => el('td', { class: 'n' }, fmt(n[x])))))))));
+  $('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Hashes', 'Containment', 'Dependencies', 'Converter', 'One possible', 'Several', 'Nothing matching', 'No evidence'].map((h, i) => el('th', { class: i > 3 ? 'n' : '' }, h)))), el('tbody', {}, ...Object.keys(S[0].routes.syft.status).flatMap(k => totals(k).map((n, q) => el('tr', {}, el('td', {}, nm[k.slice(0, -2)]), el('td', {}, k.at(-2) === '1' ? 'yes' : ''), el('td', {}, k.at(-1) === '1' ? 'yes' : ''), el('td', {}, LABEL[CON[q]]), ...[1, 2, 0, '-'].map(x => el('td', { class: 'n' }, fmt(n[x])))))))));
 }
 draw();
 </script></body></html>

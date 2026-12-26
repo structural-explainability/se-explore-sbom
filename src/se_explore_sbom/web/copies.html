@@ -16,24 +16,25 @@
 .q { border-top: 3px solid var(--grid); padding-top: 8px; } .q b { display: block; font-size: 18px; } .q.done { border-color: var(--blue); } .q.open { border-color: var(--orange); }
 </style></head><body><main><nav></nav>
 <h1>Which copy is which?</h1>
-<p class="lead">Juice Shop 14.1.1 installs some packages many times. The copies have the same name, version, PURL and SHA-512, so after conversion to SPDX the hash links every copy to every copy. Each knot is one package: source copies on the left, converted copies on the right.</p>
-<div class="controls"><div><span class="label">Evidence admitted</span><div id="stage"></div></div><button class="act" id="path" aria-pressed="false">Check against install paths</button></div>
+<p class="lead">Juice Shop installs some <span class="t" data-t="component">components</span> more than once. The installed copies have the same name, version, <span class="t" data-t="purl">PURL</span> and <span class="t" data-t="hash">hash</span>. After cdx2spdx converts the SBOM, which <span class="t" data-t="record">component record</span> in the converted SBOM is the <span class="t" data-t="counterpart">counterpart</span> of which one in the source SBOM?</p>
+<div id="facts"></div>
+<div class="controls"><div><span class="label">Evidence used</span><div id="stage"></div></div><button class="act" id="path" aria-pressed="false">Check against install paths</button></div>
 <div class="card"><div class="big num" id="ways"></div><div class="digits" id="digits"></div><p id="say" style="margin:6px 0 0"></p>
 <p id="pathsay" hidden style="margin:8px 0 0"></p></div>
-<div class="two card"><div class="q done"><span class="lead">Did each copy's PURL survive?</span><b id="q1"></b><span id="q1s" class="lead"></span></div><div class="q" id="q2box"><span class="lead">Which converted copy is this one?</span><b id="q2"></b><span id="q2s" class="lead"></span></div></div>
-<div class="card"><h2>All 52 packages</h2><div class="legend"><span><i style="background:var(--orange)"></i>still one of several candidates</span><span><i style="background:var(--blue)"></i>only candidate left</span></div><div class="knots" id="knots"></div></div>
+<div class="two card"><div class="q done"><span class="lead">Did the PURL of each copy survive?</span><b id="q1"></b><span id="q1s" class="lead"></span></div><div class="q" id="q2box"><span class="lead">Which converted component record is its counterpart?</span><b id="q2"></b><span id="q2s" class="lead"></span></div></div>
+<div class="card" id="all"><h2>All 52 components installed more than once</h2><div class="legend"><span><i style="background:var(--orange)"></i>still several possible counterparts</span><span><i style="background:var(--blue)"></i>only one possible counterpart left</span></div><div class="knots" id="knots"></div></div>
 <div class="card"><h2 id="dt"></h2><p class="lead" id="ds"></p><div class="scroll"><div id="detail"></div></div><p id="dh" class="mono" style="min-height:20px"></p></div>
-<p class="basis registered"><b>Registered result (Freeze 04).</b> These 189 occurrences are classified <i>ambiguous</i> under both hash policies, with the same candidates. That record is unchanged.</p>
-<p class="basis exploratory"><b>Exploratory.</b> The narrowing was computed after the registered results were known. It assumes that each source copy has one counterpart among its hash matches, that no two share one, and that the converter keeps each copy under its own parent. A single surviving assignment is the only one that fits those assumptions. It is not a log of what the converter did.</p>
-<p class="basis exploratory"><b>Install paths.</b> The converter copies each source record's install path into an annotation on the SPDX package. The narrowing never reads it. Paths and nesting both come from one npm install, so their agreement is a cross-check, not independent proof.</p>
+<p class="basis registered"><b>Registered result (Freeze 04).</b> The pilot classifies these 189 component records as <i>ambiguous</i> under both of its hash policies: each has several possible counterparts with the same hash. That record is unchanged.</p>
+<p class="basis exploratory"><b>Exploratory.</b> The narrowing was computed after the registered results were known. It assumes that each source component record has one counterpart among the converted ones with the same hash, that no two share a counterpart, and that cdx2spdx kept each copy inside the counterpart of the component it was inside. A single surviving pairing is the only one that fits those assumptions. It is not a log of what cdx2spdx did.</p>
+<p class="basis exploratory"><b>Install paths.</b> An install path is the folder a copy was installed in. cdx2spdx copies it from each source component record into a note on the converted one. The narrowing never reads it. Install paths and containment both come from one npm install, so their agreement is a cross-check, not independent proof.</p>
 <details><summary>Table</summary><div class="scroll" id="table"></div></details>
 </main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
 const G = DATA.groups, C = DATA.checks;
 let stage = Math.min(2, +(query.get('stage') || 0)), pick = Math.max(0, G.findIndex(g => g.name + '@' + g.version === (query.get('g') || 'kind-of@3.2.2')));
 const TEXT = [
-  'one-to-one ways to pair the source copies with converted copies that share their hash.',
-  'ways left once each copy must sit under the counterpart of its own parent. For nine copies the parent is itself a copy. One of the nine follows by elimination, and eight stay open.',
-  'way left. Those parents are now settled, and they settle their children.'];
+  'ways to pair the 189 source component records with converted ones that have the same hash, one to one.',
+  'ways left once the component that each copy is inside must also match. For nine copies, that outer component is itself one of several identical copies. One of the nine follows by elimination, and eight stay open.',
+  'way left. Looking one level further out settles the outer components, and they settle the copies inside them.'];
 function strands(g, st, x0, x1, y, sel) {
   const out = [];
   g.sources.forEach((s, i) => s.options[0].forEach(j => {
@@ -61,15 +62,21 @@ function big(s) {
   return `${(+(s.slice(0, 4)) / 1000).toFixed(2)} × 10${e}`;
 }
 let shown = -1;
+const USED = [
+  [term('hash', 'Hash'), ' only. Two component records match when they carry the same fingerprint of the published package. Identical copies come from the same package, so this cannot tell them apart.'],
+  [term('hash', 'Hash'), ', then ', term('containment', 'containment'), ' one level out: which component’s folder is this copy installed inside? The two outer components must be counterparts too.'],
+  [term('hash', 'Hash'), ', then ', term('containment', 'containment'), ' two levels out: which component’s folder is this copy inside, and which folder is that one inside?']];
 function draw() {
   const g = G[pick];
+  facts({ program: 'Juice Shop 14.1.1', source: `CycloneDX, ${fmt(C.components)} component records`, converter: 'cdx2spdx', converted: 'SPDX, written by cdx2spdx', evidence: USED[stage],
+    marks: 'Each knot is one component. Each dot is one component record for an installed copy of it: source SBOM on the left, converted SBOM on the right. Each line joins two that could be counterparts.' });
   $('#ways').textContent = big(DATA.ways[stage]);
   $('#digits').textContent = stage ? '' : DATA.ways[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   $('#say').textContent = TEXT[stage];
-  $('#q1').textContent = 'Yes, if its counterpart is any hash match';
-  $('#q1s').textContent = `All ${fmt(C.candidates)} candidate links lead to a record with the same PURL. It does not matter which one is right. More evidence changes nothing here.`;
+  $('#q1').textContent = 'Yes, if its counterpart is any record with the same hash';
+  $('#q1s').textContent = `All ${fmt(C.candidates)} possible pairs join component records with the same PURL. It does not matter which one is right. More evidence changes nothing here.`;
   const done = C.settled_by_round[stage];
-  $('#q2').textContent = done === C.ambiguous ? `One candidate for all ${C.ambiguous}` : done ? `One candidate for ${done} of ${C.ambiguous}` : 'Cannot be told';
+  $('#q2').textContent = done === C.ambiguous ? `One possibility for all ${C.ambiguous}` : done ? `One possibility for ${done} of ${C.ambiguous}` : 'Cannot be told';
   $('#q2s').textContent = done === C.ambiguous ? 'Under the stated assumptions.' : 'The hash gives no way to choose.';
   if (done) $('#q2s').textContent = 'Under the stated assumptions.';
   $('#q2box').className = 'q ' + (done === C.ambiguous ? 'done' : 'open');
@@ -77,7 +84,7 @@ function draw() {
   if (shown !== pick) { detail(g); shown = pick; } else restage($('#detail'), g);
   $('#detail').querySelectorAll('tspan[data-up]').forEach(t => t.classList.toggle('used', stage > 0 && +t.dataset.up === 1));
   $('#dt').textContent = `${g.name}@${g.version}: ${g.sources.length} copies`;
-  $('#ds').textContent = `Alone, this package allows ${fmt(g.ways[0])} pairings, then ${fmt(g.ways[1])}, then ${fmt(g.ways[2])}. Point at a copy to follow it.`;
+  $('#ds').textContent = `Pairings for this component alone: ${fmt(g.ways[0])} by hash, ${fmt(g.ways[1])} with what each copy is inside, ${fmt(g.ways[2])} with what that is inside. Point at a copy to follow it.`;
 }
 function detail(g) {
   const n = g.sources.length, h = n * 30 + 34, W = 1160, xa = 440, xb = 720, y = i => 44 + i * 30;
@@ -88,12 +95,12 @@ function detail(g) {
     parts.forEach(([c, up], k) => { if (k) t.append(sv('tspan', {}, anchor === 'end' ? '  ›  ' : '  ‹  ')); t.append(sv('tspan', { 'data-up': up }, c)); });
     return t;
   };
-  const svg = sv('svg', { width: W, height: h, viewBox: `0 0 ${W} ${h}`, role: 'img', 'aria-label': 'Candidate links between source copies and converted copies' },
-    sv('text', { x: xa, y: 16, 'text-anchor': 'end' }, 'Source (CycloneDX): installed inside'), sv('text', { x: xb, y: 16 }, 'Converted (SPDX): contained by'),
+  const svg = sv('svg', { width: W, height: h, viewBox: `0 0 ${W} ${h}`, role: 'img', 'aria-label': 'Possible pairs of source and converted component records' },
+    sv('text', { x: xa, y: 16, 'text-anchor': 'end' }, 'Source SBOM (CycloneDX): this copy is inside'), sv('text', { x: xb, y: 16 }, 'Converted SBOM (SPDX): this copy is inside'),
     ...strands(g, stage, xa + 8, xb - 8, y));
   g.sources.forEach((s, i) => {
     const on = () => { svg.classList.add('dim'); svg.querySelectorAll('.s').forEach(p => p.classList.toggle('on', +p.dataset.i === i));
-      $('#dh').textContent = `source path ${s.path}`; };
+      $('#dh').textContent = `install path in the source SBOM: ${s.path}`; };
     const off = () => { svg.classList.remove('dim'); $('#dh').textContent = ''; };
     svg.append(label(s.chain, xa - 8, 'end', i), sv('circle', { cx: xa + 4, cy: y(i), r: 5, class: 'dot' }),
       sv('rect', { x: 0, y: y(i) - 14, width: xa + 14, height: 28, fill: 'transparent', tabindex: 0, 'aria-label': s.path, onmouseenter: on, onmouseleave: off, onfocus: on, onblur: off }));
@@ -101,13 +108,13 @@ function detail(g) {
   g.targets.forEach((t, j) => svg.append(sv('circle', { cx: xb - 4, cy: y(j), r: 5, class: 'dot' }), label(t.chain, xb + 8, 'start', j)));
   $('#detail').replaceChildren(svg);
 }
-const paint = seg($('#stage'), [[0, 'Content hash'], [1, '+ settled parent'], [2, '+ parent’s parent']], () => stage, v => { stage = v; draw(); });
+const paint = seg($('#stage'), [[0, 'Same hash'], [1, '+ what it is inside'], [2, '+ what that is inside']], () => stage, v => { stage = v; draw(); });
 $('#path').onclick = e => {
   const on = $('#pathsay').hidden; $('#pathsay').hidden = !on; e.target.setAttribute('aria-pressed', String(on));
-  $('#pathsay').textContent = `The install path recorded on both sides agrees for ${C.install_path_agrees} of ${C.ambiguous} narrowed pairs, and for ${C.install_path_agrees_authorized} of ${C.components - C.ambiguous} pairs that the hash alone settled. Dependency links, used in place of containment, choose the same copy for ${C.dependency_route_agrees} of ${C.ambiguous}.`;
+  $('#pathsay').textContent = `The install path recorded on both sides agrees for ${C.install_path_agrees} of ${C.ambiguous} narrowed pairs, and for ${C.install_path_agrees_authorized} of ${C.components - C.ambiguous} pairs that the hash alone settled. Dependency links (what needs what), used in place of containment, choose the same counterpart for ${C.dependency_route_agrees} of ${C.ambiguous}.`;
 };
 if (query.get('path')) $('#path').click();
-$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Package', 'Copies', 'Pairings by hash', '+ settled parent', '+ parent’s parent'].map((h, i) => el('th', { class: i ? 'n' : '' }, h)))),
+$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Component', 'Copies', 'Pairings by hash', '+ what it is inside', '+ what that is inside'].map((h, i) => el('th', { class: i ? 'n' : '' }, h)))),
   el('tbody', {}, ...G.map(g => el('tr', {}, el('td', {}, `${g.name}@${g.version}`), el('td', { class: 'n' }, String(g.sources.length)), ...g.ways.map(w => el('td', { class: 'n' }, fmt(w))))))));
 draw();
 </script></body></html>

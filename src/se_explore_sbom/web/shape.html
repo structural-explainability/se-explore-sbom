@@ -10,21 +10,22 @@ input[type=range] { width: 210px; accent-color: var(--ink); min-height: 34px; ve
 #ego text { font-size: 12px; } .edge { stroke: var(--axis); stroke-width: 1.2; fill: none; }
 </style></head><body><main><nav></nav>
 <h1>Known by its connections</h1>
-<p class="lead">Forget every name, version, hash and PURL. Keep only the arrows: what depends on what. Every component begins in one crowd. In each round, two components part company if their neighbors differ. Do the same to the converted SBOM, and see where the two sides meet.</p>
+<p class="lead">Hide every name, version, <span class="t" data-t="hash">hash</span> and <span class="t" data-t="purl">PURL</span>. Keep only the <span class="t" data-t="dependency">dependency links</span>: which component needs which. At first, every <span class="t" data-t="record">component record</span> looks like every other. In each round, two of them are told apart if the ones they connect to differ. Do the same to the converted SBOM, and see which ones stand alone and alike on both sides.</p>
+<div id="facts"></div>
 <div class="controls">
-<div><span class="label">SBOM</span><select id="src" aria-label="SBOM"></select></div>
+<div><span class="label">Program</span><select id="src" aria-label="Program"></select></div>
 <div><span class="label">Converter</span><div id="conv"></div></div>
-<div><span class="label">Arrows used</span><div id="edges"></div></div>
+<div><span class="label">Dependency links used</span><div id="edges"></div></div>
 <div><span class="label" id="rl"></span><input type="range" id="round" min="0" step="1" aria-label="Round"></div>
 <button class="act" id="play">Play the rounds</button>
-<button class="act" id="purl" aria-pressed="false">Now look at the PURLs</button></div>
-<div class="card"><div class="heads"><div><b>Source SBOM</b><br><span id="lh"></span></div><div class="mid"><span class="count num" id="n"></span><span id="ns"></span></div><div><b>Converted SBOM</b><br><span id="rh"></span></div></div>
+<button class="act" id="purl" aria-pressed="false">Now compare the PURLs</button></div>
+<div class="card" id="rounds"><div class="heads"><div><b>Source SBOM (CycloneDX)</b><br><span id="lh"></span></div><div class="mid"><span class="count num" id="n"></span><span id="ns"></span></div><div><b>Converted SBOM (SPDX)</b><br><span id="rh"></span></div></div>
 <div id="stagebox"><canvas id="c" role="img" aria-label="Classes of components after each round, source on the left and converted on the right"></canvas></div>
-<div class="legend"><span><i style="background:var(--quiet)"></i>a crowd: components not yet told apart (height is how many)</span><span><i style="background:linear-gradient(90deg,#1757ac,#338ced,#84b9f3)"></i>one component alone, joined to the one just like it (shade shows the round it stood out)</span><span><i style="background:var(--orange)"></i>nothing like it on the other side</span></div>
+<div class="legend"><span><i style="background:var(--quiet)"></i>a crowd: component records not yet told apart (height is how many)</span><span><i style="background:linear-gradient(90deg,#1757ac,#338ced,#84b9f3)"></i>one component record alone, joined to the one just like it (shade shows the round it stood out)</span><span><i style="background:var(--orange)"></i>nothing like it in the other SBOM</span></div>
 <p id="say" style="margin:8px 0 0"></p></div>
 <div class="card"><h2>One component</h2><div class="controls" style="margin-top:0"><input type="search" id="find" list="names" placeholder="Find a component" aria-label="Find a component"><datalist id="names"></datalist><label class="check"><input type="checkbox" id="show"> Show names</label></div><p id="es" class="lead"></p><div class="scroll" id="ego"></div></div>
-<p class="basis registered"><b>Registered result (Freeze 02 and 04).</b> On every Syft route from a CycloneDX source, the declared hash criterion authorizes no correspondence, because the converted packages record no hash in the fields the study reads.</p>
-<p class="basis exploratory"><b>Exploratory.</b> The refinement is a standard algorithm (color refinement). If some one-to-one correspondence keeps every dependency arrow, it must pair components that stand alone and alike. That the converter kept the arrows is an assumption. The PURL and identifier checks came afterward and were not used to match. This was computed with the registered results in hand and is a lead for a registered study, not a confirmation.</p>
+<p class="basis registered"><b>Registered result (Freeze 02 and 04).</b> When Syft converts from CycloneDX, the pilot’s hash rule supports no pairs at all, because the converted component records carry no hash in the fields the study reads.</p>
+<p class="basis exploratory"><b>Exploratory.</b> The refinement is a standard algorithm (color refinement). If some one-to-one correspondence keeps every dependency link, it must pair the component records that stand alone and alike. That the converter kept the links faithfully is an assumption. The PURL and identifier checks came afterward and were not used to match. This was computed with the registered results in hand and is a lead for a registered study, not a confirmation.</p>
 <details><summary>Table</summary><div class="scroll" id="table"></div></details>
 </main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
 const S = DATA.sources;
@@ -78,29 +79,32 @@ function draw() {
   words();
 }
 function words() {
-  const v = view(), e = S[si], t = e.routes[conv], ns = e.source.names.length, nt = t.names.length;
+  const v = view(), e = S[si], t = e.routes[conv], ns = e.source.names.length, nt = t.names.length, by = conv === 'syft' ? 'Syft' : 'cdx2spdx';
+  facts({ program: e.name.replace('juice-shop', 'Juice Shop'), source: `CycloneDX, ${fmt(ns)} component records`, converter: by, converted: `SPDX, written by ${by}`,
+    evidence: [term('dependency', 'Dependency links'), ' only: which component needs which other one to work. ' + (mode === 'product' ? 'This includes the links from the program itself to the components it needs directly.' : 'The links from the program itself are left out of both SBOMs.')],
+    marks: 'Read each side from the outer edge toward the middle, one column per round. A block is a group of component records that still look alike. A blue band across the middle joins one source component record to the only converted one like it.' });
   const classes = s => new Set(v[s][round]).size;
-  $('#lh').textContent = `${fmt(ns)} components, ${fmt(classes('source'))} ${classes('source') === 1 ? 'crowd' : 'groups'}`;
-  $('#rh').textContent = `${fmt(nt)} components, ${fmt(classes('target'))} ${classes('target') === 1 ? 'crowd' : 'groups'}`;
-  $('#n').textContent = fmt(v.determined[round]); $('#ns').textContent = 'matched by shape';
+  $('#lh').textContent = `${fmt(ns)} component records, ${fmt(classes('source'))} ${classes('source') === 1 ? 'crowd' : 'groups'}`;
+  $('#rh').textContent = `${fmt(nt)} component records, ${fmt(classes('target'))} ${classes('target') === 1 ? 'crowd' : 'groups'}`;
+  $('#n').textContent = fmt(v.determined[round]); $('#ns').textContent = 'matched by dependency links';
   $('#rl').textContent = `Round ${round} of ${L.R - 1}`;
   const ls = e.source.depends.length, lt = t.depends.length, p = a => a.filter(x => x[0] < 0 || x[1] < 0).length;
   const lost = p(e.source.depends) - p(t.depends);
-  let s = `The content hash authorizes ${fmt(t.hash_authorized)} of these ${fmt(ns)}. `;
-  if (mode === 'product' && lost) s += `This converter dropped all ${lost} arrows from the product to its direct dependencies, and kept the other ${fmt(lt)}. The loss spreads one step per round: components near a missing arrow stop looking like themselves, then so do their neighbors. Matches rise to ${fmt(Math.max(...v.determined))}, then fall to ${fmt(v.determined.at(-1))}. Leave the product’s own arrows out on both sides and they return.`;
-  else if (round === L.R - 1) s += `Shape alone matches ${fmt(v.determined[round])}. The rest stand in groups that the arrows cannot split${v.linked < ns ? `, and ${fmt(ns - v.linked)} have no arrow at all` : ''}.`;
+  let s = `Matching by hash settles ${fmt(t.hash_authorized)} of these ${fmt(ns)}${t.hash_authorized ? '' : ', because Syft wrote no hashes'}. `;
+  if (mode === 'product' && lost) s += `cdx2spdx dropped all ${lost} links from the program itself to the components it needs directly, and kept the other ${fmt(lt)}. The loss spreads one step per round: component records near a missing link stop looking like themselves, then so do their neighbors. Matches rise to ${fmt(Math.max(...v.determined))}, then fall to ${fmt(v.determined.at(-1))}. Leave the program’s own links out on both sides and the matches return.`;
+  else if (round === L.R - 1) s += `Dependency links alone match ${fmt(v.determined[round])}. The rest stand in groups that the links cannot split${v.linked < ns ? `, and ${fmt(ns - v.linked)} have no dependency link at all` : ''}.`;
   else s += 'Move to the next round to compare neighbors again.';
-  if (revealed) s += ` Of the matched pairs, ${fmt(v.same_purl_by_round[round])} of ${fmt(v.determined[round])} record the same PURL.` + (round === L.R - 1 ? ` The converter’s own identifiers also agree for ${fmt(v.same_identifier)}.` : '');
+  if (revealed) s += ` Of the matched pairs, ${fmt(v.same_purl_by_round[round])} of ${fmt(v.determined[round])} record the same PURL.` + (round === L.R - 1 ? ` The identifiers also agree for ${fmt(v.same_identifier)}.` : '');
   $('#say').textContent = s; ego();
 }
 function neighbors(edges, i) { return [edges.filter(e => e[1] === i).map(e => e[0]), edges.filter(e => e[0] === i).map(e => e[1])]; }
 function ego() {
   const e = S[si], v = view(), t = e.routes[conv], named = $('#show').checked;
-  if (chosen === null) { $('#es').textContent = 'Click a bar on the source side, or search by name, to follow one component out of the crowd.'; $('#ego').replaceChildren(); return; }
+  if (chosen === null) { $('#es').textContent = 'Click a bar on the source side, or search by name, to follow one component record out of the crowd.'; $('#ego').replaceChildren(); return; }
   const cls = r => L.info[r].get(v.source[r][chosen]), sizes = [];
   for (let r = 0; r <= round; r++) sizes.push(cls(r).m[0].length);
   const o = cls(round), mate = pairOf(o) ? o.m[1][0] : null;
-  $('#es').textContent = `${e.source.names[chosen]}. Size of its crowd by round: ${sizes.map(fmt).join(', ')}. ` + (mate !== null ? 'Now one component on each side fits.' : `On the converted side, ${fmt(o.m[1].length)} fit${o.m[1].length === 1 ? 's' : ''}.`);
+  $('#es').textContent = `${e.source.names[chosen]}. Size of its crowd by round: ${sizes.map(fmt).join(', ')}. ` + (mate !== null ? 'Now one component record in each SBOM fits.' : `In the converted SBOM, ${fmt(o.m[1].length)} fit${o.m[1].length === 1 ? 's' : ''}.`);
   const keep = a => mode === 'product' ? a : a.filter(x => x >= 0);
   const panel = (x, edges, names, i, title) => {
     const g = sv('g', { transform: `translate(${x},0)` }, sv('text', { x: 270, y: 14, 'text-anchor': 'middle' }, title));
@@ -108,14 +112,14 @@ function ego() {
     const [up, down] = neighbors(edges, i).map(keep), cap = 12, rows = Math.max(1, Math.min(cap, up.length), Math.min(cap, down.length)), h = 50 + rows * 20, mid = 36 + rows * 10;
     const fan = (list, xn, anchor) => { const n = Math.min(cap, list.length); list.slice(0, n).forEach((j, q) => { const y = mid + (q - (n - 1) / 2) * 20;
         g.append(sv('path', { class: 'edge', d: `M270,${mid}C${(270 + xn) / 2},${mid} ${(270 + xn) / 2},${y} ${xn},${y}` }), sv('circle', { cx: xn, cy: y, r: j < 0 ? 6 : 4, fill: j < 0 ? 'var(--ink)' : 'var(--axis)' }));
-        if (named || j < 0) g.append(sv('text', { x: xn + (anchor === 'end' ? -9 : 9), y: y + 4, 'text-anchor': anchor }, j < 0 ? 'the product' : names[j].replace(/^(.{24}).{3,}$/, '$1…'))); });
+        if (named || j < 0) g.append(sv('text', { x: xn + (anchor === 'end' ? -9 : 9), y: y + 4, 'text-anchor': anchor }, j < 0 ? 'the program itself' : names[j].replace(/^(.{24}).{3,}$/, '$1…'))); });
       if (list.length > cap) g.append(sv('text', { x: xn, y: h + 4, 'text-anchor': anchor }, `and ${list.length - cap} more`)); };
     fan(up, 190, 'end'); fan(down, 350, 'start');
     g.append(sv('circle', { cx: 270, cy: mid, r: 8, fill: 'var(--blue)' }));
     if (named) g.append(sv('text', { x: 270, y: mid - 14, 'text-anchor': 'middle' }, names[i]));
     return [g, h + 14];
   };
-  const [a, ha] = panel(0, e.source.depends, e.source.names, chosen, 'Source: needed by ← → needs'), [b, hb] = panel(580, t.depends, t.names, mate, 'Converted: needed by ← → needs');
+  const [a, ha] = panel(0, e.source.depends, e.source.names, chosen, 'Source SBOM: needed by ← → needs'), [b, hb] = panel(580, t.depends, t.names, mate, 'Converted SBOM: needed by ← → needs');
   const h = Math.max(ha, hb); $('#ego').replaceChildren(sv('svg', { width: 1130, height: h, viewBox: `0 0 1130 ${h}`, role: 'img', 'aria-label': 'Neighbors of the chosen component' }, a, b));
 }
 function reset(keepRound) {
@@ -129,20 +133,20 @@ function hit(ev) {
   return null;
 }
 cv.onmousemove = ev => { const q = hit(ev); if (!q) return hideTip(); const n = q.o.m[q.s].length, names = q.s ? S[si].routes[conv].names : S[si].source.names;
-  showTip(ev, line(el('b', {}, n === 1 ? names[q.i] : `${fmt(n)} components alike`), ` after round ${q.col}`), line(`On the other side: ${fmt(q.o.m[1 - q.s].length)}`), ...(n > 1 && n < 8 ? [line(q.o.m[q.s].map(i => names[i]).join(', '))] : [])); };
+  showTip(ev, line(el('b', {}, n === 1 ? names[q.i] : `${fmt(n)} component records alike`), ` after round ${q.col}`), line(`In the other SBOM: ${fmt(q.o.m[1 - q.s].length)}`), ...(n > 1 && n < 8 ? [line(q.o.m[q.s].map(i => names[i]).join(', '))] : [])); };
 cv.onmouseleave = hideTip;
 cv.onclick = ev => { const q = hit(ev); if (q && !q.s) { chosen = q.i; draw(); } };
 $('#src').append(...S.map((s, i) => el('option', { value: i }, `${s.name} (${fmt(s.source.names.length)})`))); $('#src').value = si;
 $('#src').onchange = e => { si = +e.target.value; chosen = null; reset(); };
 seg($('#conv'), [['syft', 'Syft'], ['cdx2spdx', 'cdx2spdx']], () => conv, v => { conv = v; reset(); });
-seg($('#edges'), [['product', 'All'], ['components', 'Between components only']], () => mode, v => { mode = v; reset(); });
+seg($('#edges'), [['product', 'All'], ['components', 'Without the program’s own']], () => mode, v => { mode = v; reset(); });
 $('#round').oninput = e => { clearInterval(timer); round = +e.target.value; draw(); };
 $('#play').onclick = () => { clearInterval(timer); round = 0; $('#round').value = 0; draw(); timer = setInterval(() => { if (round >= L.R - 1) return clearInterval(timer); round++; $('#round').value = round; draw(); }, still ? 1500 : 900); };
 $('#purl').setAttribute('aria-pressed', String(revealed));
 $('#purl').onclick = e => { revealed = !revealed; e.target.setAttribute('aria-pressed', String(revealed)); draw(); };
 $('#show').onchange = ego; $('#find').onchange = e => { const i = S[si].source.names.indexOf(e.target.value); if (i >= 0) { chosen = i; draw(); } };
-$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['SBOM', 'Converter', 'Arrows used', 'Components', 'Authorized by hash', 'Matched by shape, by round', 'Same PURL', 'Same identifier'].map((h, i) => el('th', { class: i > 2 ? 'n' : '' }, h)))),
-  el('tbody', {}, ...S.flatMap(s => Object.entries(s.routes).flatMap(([c, r]) => Object.entries(r.views).map(([m, v]) => el('tr', {}, el('td', {}, s.name), el('td', {}, c), el('td', {}, m === 'product' ? 'All' : 'Between components only'),
+$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Program', 'Converter', 'Dependency links used', 'Component records', 'Matched by hash', 'Matched by dependency links, by round', 'Same PURL', 'Same identifier'].map((h, i) => el('th', { class: i > 2 ? 'n' : '' }, h)))),
+  el('tbody', {}, ...S.flatMap(s => Object.entries(s.routes).flatMap(([c, r]) => Object.entries(r.views).map(([m, v]) => el('tr', {}, el('td', {}, s.name), el('td', {}, c), el('td', {}, m === 'product' ? 'All' : 'Without the program’s own'),
     ...[fmt(s.source.names.length), fmt(r.hash_authorized), v.determined.map(fmt).join(' → '), fmt(v.same_purl), fmt(v.same_identifier)].map(x => el('td', { class: 'n' }, x)))))))));
 addEventListener('resize', draw); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 reset(query.has('r') ? +query.get('r') : undefined);

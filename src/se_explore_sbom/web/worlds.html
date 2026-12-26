@@ -14,16 +14,17 @@
 .big { width: 100%; max-width: 640px; } .big text { font-size: 13px; }
 </style></head><body><main><nav></nav>
 <h1>Every way it could have gone</h1>
-<p class="lead">Three copies of ansi-regex 5.0.1 went into the converter. Three came out. All six records have the same hash and the same PURL. Each small picture below is one thing that could have happened. Your assumptions rule pictures out. A claim is settled when it holds in every picture that is left.</p>
-<div class="two"><div class="card"><h2>Records</h2><svg class="big" id="rec" viewBox="0 0 640 190" role="img" aria-label="Three source copies and three converted copies"></svg><div class="controls" style="margin-bottom:0"><div><span class="label">Copy in question (blue)</span><div id="me"></div></div></div></div>
+<p class="lead">Juice Shop has three installed copies of a component named ansi-regex. The source SBOM has a <span class="t" data-t="record">component record</span> for each copy, and so does the SBOM that cdx2spdx wrote. All six have the same <span class="t" data-t="hash">hash</span> and the same <span class="t" data-t="purl">PURL</span>. Which goes with which? Each small picture below is one possibility. Your assumptions rule pictures out. A claim is settled when it holds in every picture that is left.</p>
+<div id="facts"></div>
+<div class="two"><div class="card"><h2>The six component records</h2><svg class="big" id="rec" viewBox="0 0 640 190" role="img" aria-label="Three source copies and three converted copies"></svg><div class="controls" style="margin-bottom:0"><div><span class="label">Copy in question (blue)</span><div id="me"></div></div></div></div>
 <div class="card assume"><h2>Assumptions</h2>
-<label><input type="checkbox" id="a1"><span>No counterpart lies outside the hash matches<small>Rules out a counterpart with a different or missing hash.</small></span></label>
-<label><input type="checkbox" id="a2"><span>Every copy has a counterpart among its hash matches<small>Rules out copies that were dropped or that went elsewhere.</small></span></label>
-<label><input type="checkbox" id="a3"><span>Copies stay under their own parent<small>A hash match counts only when its parent is the counterpart of this copy’s parent.</small></span></label></div></div>
-<div class="card"><h2>Claims about the blue copy</h2><div id="claims"></div></div>
-<div class="card"><h2 id="wh"></h2><p class="lead">Lines join a copy to its counterpart. <b>?</b> means its counterpart is some other record, whose PURL we have not looked at. <b>×</b> means it has none. Click a picture to suppose it is what really happened.</p><div class="worlds" id="worlds"></div><p id="sup" style="margin:12px 0 0" aria-live="polite"></p></div>
-<p class="basis registered"><b>Recorded.</b> The six records, their hashes, PURLs and parents come from the pilot’s preserved documents. Freeze 04 classifies these occurrences as <i>ambiguous</i>.</p>
-<p class="basis hypothetical"><b>Hypothetical.</b> The pictures are possibilities listed by this page, not observations. It lists 86: every way for each copy to have at most one counterpart, no two sharing one of the three converted copies. No record says which one happened.</p>
+<label><input type="checkbox" id="a1"><span>No counterpart has a different hash<small>Rules out a counterpart other than the three converted component records shown.</small></span></label>
+<label><input type="checkbox" id="a2"><span>Every source component record has a counterpart among those three<small>Rules out one that cdx2spdx dropped, or wrote with a different hash.</small></span></label>
+<label><input type="checkbox" id="a3"><span>Each copy is still inside the same component<small>The copy inside node-gyp can go only with the converted copy inside node-gyp’s counterpart, and so on.</small></span></label></div></div>
+<div class="card"><h2>Claims about the blue component record</h2><div id="claims"></div></div>
+<div class="card" id="pictures"><h2 id="wh"></h2><p class="lead">Source component records are on the left, converted ones on the right. A line joins counterparts. <b>?</b> means the counterpart is some other converted component record, whose PURL we have not looked at. <b>×</b> means it has none. <span class="live">Click a picture to suppose it is what really happened.</span></p><div class="worlds" id="worlds"></div><p id="sup" style="margin:12px 0 0" aria-live="polite"></p></div>
+<p class="basis registered"><b>Recorded.</b> The six component records, their hashes, their PURLs and what each copy is inside come from the pilot’s preserved documents. Freeze 04 classifies the three source ones as <i>ambiguous</i>.</p>
+<p class="basis hypothetical"><b>Hypothetical.</b> The pictures are possibilities listed by this page, not observations. It lists 86: every way for each source component record to have at most one counterpart, no two sharing one of the three converted ones. Nothing recorded says which one happened.</p>
 </main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
 const g = DATA.groups.find(x => x.name === 'ansi-regex' && x.version === '5.0.1'), parent = s => s.chain.at(-1).replace(':', '/');
 const X = 'x', Q = '?';
@@ -35,9 +36,9 @@ let me = 0, sup = query.has('w') ? +query.get('w') : null;
 const ok = w => (!$('#a1').checked || !w.includes(Q)) && (!$('#a2').checked || w.every(v => typeof v === 'number')) && (!$('#a3').checked || w.every((v, i) => typeof v !== 'number' || v === truth[i]));
 /* true, false, or null when the picture leaves it unknown */
 const CLAIMS = [
-  ['A counterpart carries its PURL', 'The PURL survived with this copy.', w => typeof w[me] === 'number' ? true : w[me] === X ? false : null],
-  ['Every counterpart it has carries its PURL', 'Also true if it has none, so a dropped copy would pass.', w => w[me] === Q ? null : true],
-  [() => `Its counterpart is the copy inside ${parent(g.targets[truth[me]])}`, 'Which copy is which.', w => w[me] === truth[me]]];
+  ['Its PURL survived', 'It has a counterpart, and that counterpart has the same PURL.', w => typeof w[me] === 'number' ? true : w[me] === X ? false : null],
+  ['No counterpart has a different PURL', 'Also true if it has no counterpart, so a dropped component record would pass.', w => w[me] === Q ? null : true],
+  [() => `Its counterpart is the copy inside ${parent(g.targets[truth[me]])}`, 'Which component record goes with which.', w => w[me] === truth[me]]];
 function glyph(w, W, H, y, x0, x1) {
   const out = [];
   w.forEach((v, i) => { const c = i === me ? { class: 'me' } : {};
@@ -50,20 +51,23 @@ const btn = all.map((w, k) => el('button', { type: 'button', class: 'w', 'aria-l
 $('#worlds').append(...btn);
 function draw() {
   const left = all.filter(ok);
+  facts({ program: 'Juice Shop 14.1.1', source: 'CycloneDX, three component records for ansi-regex 5.0.1', converter: 'cdx2spdx', converted: 'SPDX, three component records for ansi-regex 5.0.1',
+    evidence: [term('hash', 'Hash'), ' (the same fingerprint of the published package, so all six match)' + ($('#a3').checked ? ', and ' : '. Not used in these assumptions: '), term('containment', 'containment'), ' (which component’s folder each copy is installed inside).'],
+    marks: 'Each picture is one way the three source component records, on the left, could pair with converted ones, on the right. The blue line belongs to the one in question.' });
   btn.forEach((b, k) => { b.classList.toggle('out', !ok(all[k])); b.setAttribute('aria-pressed', String(sup === k)); b.replaceChildren(sv('svg', { width: 64, height: 50, viewBox: '0 0 64 50', 'aria-hidden': 'true' }, ...glyph(all[k], 64, 50, i => 9 + i * 16, 8, 56))); });
   $('#wh').textContent = `${left.length} of ${all.length} possibilities left`;
   const y = i => 48 + i * 50;
-  $('#rec').replaceChildren(sv('text', { x: 230, y: 18, 'text-anchor': 'end' }, 'Source copy inside'), sv('text', { x: 410, y: 18 }, 'Converted copy inside'),
+  $('#rec').replaceChildren(sv('text', { x: 230, y: 18, 'text-anchor': 'end' }, 'Source SBOM: copy inside'), sv('text', { x: 410, y: 18 }, 'Converted SBOM: copy inside'),
     ...[0, 1, 2].flatMap(i => [0, 1, 2].map(j => { const n = left.some(w => w[i] === j), on = i === me; return n ? sv('path', { d: `M240,${y(i)}C320,${y(i)} 320,${y(j)} 400,${y(j)}`, class: on ? 'me' : '', opacity: on ? 1 : .3 }) : ''; })),
     ...[0, 1, 2].flatMap(i => [sv('circle', { cx: 240, cy: y(i), r: 5 }), sv('circle', { cx: 400, cy: y(i), r: 5 }), sv('text', { x: 228, y: y(i) + 4, 'text-anchor': 'end' }, parent(g.sources[i])), sv('text', { x: 412, y: y(i) + 4 }, parent(g.targets[i]))]));
   $('#claims').replaceChildren(...CLAIMS.map(([t, s, f]) => { const v = left.map(f), yes = v.filter(x => x === true).length, no = v.filter(x => x === false).length, un = v.length - yes - no, settled = yes === v.length;
     return el('div', { class: 'claim' }, el('div', {}, el('b', {}, typeof t === 'function' ? t() : t), el('div', { class: 'lead' }, s)), el('div', {}, el('span', { class: 'v' + (settled ? ' yes' : '') }, settled ? 'Settled' : 'Open'), el('div', { class: 'lead num' }, settled ? `Holds in all ${v.length}` : `Holds in ${yes}, fails in ${no}` + (un ? `, unknown in ${un}` : '')))); }),
-    el('div', { class: 'claim' }, el('div', {}, el('b', {}, 'The assumptions are true of this conversion'), el('div', { class: 'lead' }, 'What the converter did.')), el('div', {}, el('span', { class: 'v never' }, 'Not addressed'), el('div', { class: 'lead' }, 'No choice here can settle it. It needs a mapping log or a traced run.'))));
+    el('div', { class: 'claim' }, el('div', {}, el('b', {}, 'The assumptions are true of this conversion'), el('div', { class: 'lead' }, 'What cdx2spdx actually did.')), el('div', {}, el('span', { class: 'v never' }, 'Not addressed'), el('div', { class: 'lead' }, 'No choice here can settle it. It needs cdx2spdx’s own record of which entry became which.'))));
   if (sup === null) $('#sup').textContent = '';
   else { const w = all[sup], f = CLAIMS.map(c => c[2](w)), say = x => x === null ? 'unknown' : x ? 'true' : 'false';
-    const label = ['that the PURL survived', 'that every counterpart carries it', 'which copy is which'], settled = CLAIMS.map((c, i) => i).filter(i => left.length && left.every(v => CLAIMS[i][2](v) === true));
+    const label = ['whether the PURL survived', 'whether a counterpart has a different PURL', 'which component record goes with which'], settled = CLAIMS.map((c, i) => i).filter(i => left.length && left.every(v => CLAIMS[i][2](v) === true));
     const wrong = settled.filter(i => f[i] !== true).map(i => label[i]), fine = settled.filter(i => f[i] === true).map(i => label[i]);
-    $('#sup').textContent = `Suppose this happened. For the blue copy, a counterpart carrying the PURL: ${say(f[0])}. Every counterpart carrying it: ${say(f[1])}. The counterpart under the same parent: ${say(f[2])}. ` + (ok(w) ? 'Your assumptions allow it.' : 'Your assumptions rule it out.' + (wrong.length ? ` They would mislead you about ${wrong.join(' and ')}.` : '') + (fine.length ? ` They would still be right about ${fine.join(' and ')}.` : '')); }
+    $('#sup').textContent = `Suppose this happened. For the blue component record: its PURL survived, ${say(f[0])}. No counterpart has a different PURL, ${say(f[1])}. Its counterpart is the copy inside the same component, ${say(f[2])}. ` + (ok(w) ? 'Your assumptions allow it.' : 'Your assumptions rule it out.' + (wrong.length ? ` They would mislead you about ${wrong.join(' and ')}.` : '') + (fine.length ? ` They would still be right about ${fine.join(' and ')}.` : '')); }
 }
 seg($('#me'), g.sources.map((s, i) => [i, 'in ' + parent(s).replace(/@[^@]*$/, '')]), () => me, v => { me = v; draw(); });
 for (const a of ['a1', 'a2', 'a3']) $('#' + a).onchange = draw;

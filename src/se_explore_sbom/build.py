@@ -6,6 +6,7 @@ from pathlib import Path
 WEB = Path(__file__).parent / "web"
 PAGES = {
     "index": "summary",
+    "engineers": "copies",
     "copies": "copies",
     "shape": "shape",
     "field": "field",
