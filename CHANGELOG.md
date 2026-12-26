@@ -11,12 +11,25 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+---
+
+## [0.2.1] - 2026-12-26
+
 ### Changed
 
 - "SBOMs for Engineers" says when a list of PURLs is enough, and when a question
   about one of several identical copies needs more.
-- The overview says "computer program" and "SBOM converter".
+- The overview opens by saying what a component is, and says "SBOM converter".
 - Unclear pronouns in the overview and introduction replaced with the nouns meant.
+
+### Planned
+
+- Follow one note through a conversion: mark one of several identical copies as
+  "not affected", convert with current tools, and see which copy has the note
+  afterward. Exploratory.
+- Compare matching by name and version with matching by hash, for the same eight
+  SBOMs. Exploratory.
+- Simplify the functions that `radon` rates D or worse.
 
 ---
 
@@ -192,7 +205,8 @@ git push origin :refs/tags/vX.Y.Z
 
 ## Links
 
-[Unreleased]: https://github.com/structural-explainability/se-explore-sbom/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/structural-explainability/se-explore-sbom/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/structural-explainability/se-explore-sbom/releases/tag/v0.2.1
 [0.2.0]: https://github.com/structural-explainability/se-explore-sbom/releases/tag/v0.2.0
 [0.1.0]: https://github.com/structural-explainability/se-explore-sbom/releases/tag/v0.1.0
 

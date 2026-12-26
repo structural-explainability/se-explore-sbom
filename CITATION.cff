@@ -12,7 +12,7 @@ message: "If you use this work, please cite it using the metadata in CITATION.cf
 type: software
 
 title: "SE Explore: SBOM"
-version: "0.2.0"
+version: "0.2.1"
 date-released: "2026-12-26"
 
 authors:
