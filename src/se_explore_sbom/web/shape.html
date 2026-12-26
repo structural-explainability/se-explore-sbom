@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Known by its connections</title>
+<style>/*BASE_CSS*/
+#stagebox { position: relative; } canvas { display: block; width: 100%; cursor: crosshair; }
+.heads { display: grid; grid-template-columns: 1fr auto 1fr; font-size: 13px; color: var(--ink2); align-items: end; gap: 12px; margin-bottom: 4px; }
+.heads b { color: var(--ink); } .heads > :last-child { text-align: right; } .heads .mid { text-align: center; }
+.count { font-size: 38px; font-weight: 650; line-height: 1; color: var(--ink); display: block; }
+input[type=range] { width: 210px; accent-color: var(--ink); min-height: 34px; vertical-align: middle; }
+#ego text { font-size: 12px; } .edge { stroke: var(--axis); stroke-width: 1.2; fill: none; }
+</style></head><body><main><nav></nav>
+<h1>Known by its connections</h1>
+<p class="lead">Forget every name, version, hash and PURL. Keep only the arrows: what depends on what. Every component begins in one crowd. In each round, two components part company if their neighbors differ. Do the same to the converted SBOM, and see where the two sides meet.</p>
+<div class="controls">
+<div><span class="label">SBOM</span><select id="src" aria-label="SBOM"></select></div>
+<div><span class="label">Converter</span><div id="conv"></div></div>
+<div><span class="label">Arrows used</span><div id="edges"></div></div>
+<div><span class="label" id="rl"></span><input type="range" id="round" min="0" step="1" aria-label="Round"></div>
+<button class="act" id="play">Play the rounds</button>
+<button class="act" id="purl" aria-pressed="false">Now look at the PURLs</button></div>
+<div class="card"><div class="heads"><div><b>Source SBOM</b><br><span id="lh"></span></div><div class="mid"><span class="count num" id="n"></span><span id="ns"></span></div><div><b>Converted SBOM</b><br><span id="rh"></span></div></div>
+<div id="stagebox"><canvas id="c" role="img" aria-label="Classes of components after each round, source on the left and converted on the right"></canvas></div>
+<div class="legend"><span><i style="background:var(--quiet)"></i>a crowd: components not yet told apart (height is how many)</span><span><i style="background:linear-gradient(90deg,#1757ac,#338ced,#84b9f3)"></i>one component alone, joined to the one just like it (shade shows the round it stood out)</span><span><i style="background:var(--orange)"></i>nothing like it on the other side</span></div>
+<p id="say" style="margin:8px 0 0"></p></div>
+<div class="card"><h2>One component</h2><div class="controls" style="margin-top:0"><input type="search" id="find" list="names" placeholder="Find a component" aria-label="Find a component"><datalist id="names"></datalist><label class="check"><input type="checkbox" id="show"> Show names</label></div><p id="es" class="lead"></p><div class="scroll" id="ego"></div></div>
+<p class="basis registered"><b>Registered result (Freeze 02 and 04).</b> On every Syft route from a CycloneDX source, the declared hash criterion authorizes no correspondence, because the converted packages record no hash in the fields the study reads.</p>
+<p class="basis exploratory"><b>Exploratory.</b> The refinement is a standard algorithm (color refinement). If some one-to-one correspondence keeps every dependency arrow, it must pair components that stand alone and alike. That the converter kept the arrows is an assumption. The PURL and identifier checks came afterward and were not used to match. This was computed with the registered results in hand and is a lead for a registered study, not a confirmation.</p>
+<details><summary>Table</summary><div class="scroll" id="table"></div></details>
+</main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
+const S = DATA.sources;
+let si = Math.max(0, S.findIndex(s => s.name === (query.get('s') || 'juice-shop 14.1.1'))), conv = query.get('c') || 'syft', mode = query.get('e') || 'product';
+let round = 0, revealed = !!query.get('purl'), chosen = null, L = null, timer = 0;
+const cv = $('#c'), H = 640;
+const view = () => S[si].routes[conv].views[mode];
+/* Shared layout: a class takes the taller of its two sides, and children sit inside parents. */
+function layout() {
+  const v = view(), R = v.source.length, sides = [v.source, v.target];
+  const info = Array.from({ length: R }, () => new Map());
+  sides.forEach((side, k) => side.forEach((row, r) => row.forEach((c, i) => {
+    let o = info[r].get(c); if (!o) info[r].set(c, o = { id: c, m: [[], []], kids: new Set(), h: 0, y: 0 });
+    o.m[k].push(i); if (r) info[r - 1].get(side[r - 1][i]).kids.add(c);
+  })));
+  for (let r = R - 1; r >= 0; r--) for (const o of info[r].values())
+    o.h = r === R - 1 ? Math.max(o.m[0].length, o.m[1].length) : [...o.kids].reduce((a, c) => a + info[r + 1].get(c).h, 0);
+  const place = (r, ids, y) => { ids.sort((a, b) => { const p = info[r].get(a), q = info[r].get(b); return q.h - p.h || a - b; });
+    for (const c of ids) { const o = info[r].get(c); o.y = y; if (r < R - 1) place(r + 1, [...o.kids], y); y += o.h; } return y; };
+  const total = place(0, [...info[0].keys()], 0);
+  return { info, R, total };
+}
+const dark = () => getComputedStyle(document.documentElement).colorScheme === 'dark';
+const pairOf = o => o.m[0].length === 1 && o.m[1].length === 1;
+function draw() {
+  const v = view(), { info, R, total } = L, W = cv.clientWidth, dpr = devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const gap = Math.max(60, W * .14), side = (W - gap) / 2, cw = side / R, k = H / total;
+  const quiet = css('--quiet'), blue = css('--blue'), orange = css('--orange'), surface = css('--surface'), ink = css('--ink');
+  L.geo = { cw, gap, side, k, W };
+  for (let r = 0; r <= round; r++) for (const o of info[r].values()) for (const s of [0, 1]) {
+    const n = o.m[s].length; if (!n) continue;
+    if (pairOf(o) && pairOf(info[round].get(v.source[round][o.m[0][0]]))) continue;
+    const x = s ? W - (r + 1) * cw : r * cw, y = o.y * k, h = n * k;
+    g.fillStyle = !o.m[1 - s].length ? orange : pairOf(o) ? blue : quiet;
+    const pad = h > 3 ? .8 : 0;
+    g.fillRect(x + 1, y, cw - 2, Math.max(.45, h - pad));
+  }
+  /* A matched pair is one band, joined across the middle, starting at the round that told it apart. */
+  const ramp = dark() ? ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac'] : ['#0e3d7e', '#1757ac', '#2370cd', '#338ced', '#6aabf1', '#84b9f3'];
+  for (const o of info[round].values()) if (pairOf(o)) {
+    let first = round; while (first > 0 && pairOf(info[first - 1].get(v.source[first - 1][o.m[0][0]]))) first--;
+    g.fillStyle = ramp[Math.min(5, first - 1)];
+    g.fillRect(first * cw + 1, o.y * k, W - 2 * first * cw - 2, Math.max(.45, k - (k > 3 ? .8 : 0)));
+  }
+  if (revealed) { const m = W / 2, n = v.same_purl_by_round[round]; g.fillStyle = surface; g.strokeStyle = blue; g.lineWidth = 1.5;
+    g.beginPath(); g.roundRect(m - 62, H / 2 - 27, 124, 54, 8); g.fill(); g.stroke(); g.fillStyle = ink; g.textAlign = 'center';
+    g.font = '600 17px system-ui'; g.fillText(`${fmt(n)} of ${fmt(v.determined[round])}`, m, H / 2 - 3); g.font = '12px system-ui'; g.fillText('same PURL', m, H / 2 + 15); }
+  if (chosen !== null) { g.fillStyle = ink; for (let r = 0; r <= round; r++) { const o = info[r].get(v.source[r][chosen]), y = o.y * k; g.lineWidth = 2; g.strokeStyle = ink; g.strokeRect(r * cw + 1, y, cw - 2, Math.max(2, o.m[0].length * k)); } }
+  words();
+}
+function words() {
+  const v = view(), e = S[si], t = e.routes[conv], ns = e.source.names.length, nt = t.names.length;
+  const classes = s => new Set(v[s][round]).size;
+  $('#lh').textContent = `${fmt(ns)} components, ${fmt(classes('source'))} ${classes('source') === 1 ? 'crowd' : 'groups'}`;
+  $('#rh').textContent = `${fmt(nt)} components, ${fmt(classes('target'))} ${classes('target') === 1 ? 'crowd' : 'groups'}`;
+  $('#n').textContent = fmt(v.determined[round]); $('#ns').textContent = 'matched by shape';
+  $('#rl').textContent = `Round ${round} of ${L.R - 1}`;
+  const ls = e.source.depends.length, lt = t.depends.length, p = a => a.filter(x => x[0] < 0 || x[1] < 0).length;
+  const lost = p(e.source.depends) - p(t.depends);
+  let s = `The content hash authorizes ${fmt(t.hash_authorized)} of these ${fmt(ns)}. `;
+  if (mode === 'product' && lost) s += `This converter dropped all ${lost} arrows from the product to its direct dependencies, and kept the other ${fmt(lt)}. The loss spreads one step per round: components near a missing arrow stop looking like themselves, then so do their neighbors. Matches rise to ${fmt(Math.max(...v.determined))}, then fall to ${fmt(v.determined.at(-1))}. Leave the product’s own arrows out on both sides and they return.`;
+  else if (round === L.R - 1) s += `Shape alone matches ${fmt(v.determined[round])}. The rest stand in groups that the arrows cannot split${v.linked < ns ? `, and ${fmt(ns - v.linked)} have no arrow at all` : ''}.`;
+  else s += 'Move to the next round to compare neighbors again.';
+  if (revealed) s += ` Of the matched pairs, ${fmt(v.same_purl_by_round[round])} of ${fmt(v.determined[round])} record the same PURL.` + (round === L.R - 1 ? ` The converter’s own identifiers also agree for ${fmt(v.same_identifier)}.` : '');
+  $('#say').textContent = s; ego();
+}
+function neighbors(edges, i) { return [edges.filter(e => e[1] === i).map(e => e[0]), edges.filter(e => e[0] === i).map(e => e[1])]; }
+function ego() {
+  const e = S[si], v = view(), t = e.routes[conv], named = $('#show').checked;
+  if (chosen === null) { $('#es').textContent = 'Click a bar on the source side, or search by name, to follow one component out of the crowd.'; $('#ego').replaceChildren(); return; }
+  const cls = r => L.info[r].get(v.source[r][chosen]), sizes = [];
+  for (let r = 0; r <= round; r++) sizes.push(cls(r).m[0].length);
+  const o = cls(round), mate = pairOf(o) ? o.m[1][0] : null;
+  $('#es').textContent = `${e.source.names[chosen]}. Size of its crowd by round: ${sizes.map(fmt).join(', ')}. ` + (mate !== null ? 'Now one component on each side fits.' : `On the converted side, ${fmt(o.m[1].length)} fit${o.m[1].length === 1 ? 's' : ''}.`);
+  const keep = a => mode === 'product' ? a : a.filter(x => x >= 0);
+  const panel = (x, edges, names, i, title) => {
+    const g = sv('g', { transform: `translate(${x},0)` }, sv('text', { x: 270, y: 14, 'text-anchor': 'middle' }, title));
+    if (i === null) { g.append(sv('text', { x: 270, y: 90, 'text-anchor': 'middle' }, 'no single counterpart yet')); return [g, 120]; }
+    const [up, down] = neighbors(edges, i).map(keep), cap = 12, rows = Math.max(1, Math.min(cap, up.length), Math.min(cap, down.length)), h = 50 + rows * 20, mid = 36 + rows * 10;
+    const fan = (list, xn, anchor) => { const n = Math.min(cap, list.length); list.slice(0, n).forEach((j, q) => { const y = mid + (q - (n - 1) / 2) * 20;
+        g.append(sv('path', { class: 'edge', d: `M270,${mid}C${(270 + xn) / 2},${mid} ${(270 + xn) / 2},${y} ${xn},${y}` }), sv('circle', { cx: xn, cy: y, r: j < 0 ? 6 : 4, fill: j < 0 ? 'var(--ink)' : 'var(--axis)' }));
+        if (named || j < 0) g.append(sv('text', { x: xn + (anchor === 'end' ? -9 : 9), y: y + 4, 'text-anchor': anchor }, j < 0 ? 'the product' : names[j].replace(/^(.{24}).{3,}$/, '$1…'))); });
+      if (list.length > cap) g.append(sv('text', { x: xn, y: h + 4, 'text-anchor': anchor }, `and ${list.length - cap} more`)); };
+    fan(up, 190, 'end'); fan(down, 350, 'start');
+    g.append(sv('circle', { cx: 270, cy: mid, r: 8, fill: 'var(--blue)' }));
+    if (named) g.append(sv('text', { x: 270, y: mid - 14, 'text-anchor': 'middle' }, names[i]));
+    return [g, h + 14];
+  };
+  const [a, ha] = panel(0, e.source.depends, e.source.names, chosen, 'Source: needed by ← → needs'), [b, hb] = panel(580, t.depends, t.names, mate, 'Converted: needed by ← → needs');
+  const h = Math.max(ha, hb); $('#ego').replaceChildren(sv('svg', { width: 1130, height: h, viewBox: `0 0 1130 ${h}`, role: 'img', 'aria-label': 'Neighbors of the chosen component' }, a, b));
+}
+function reset(keepRound) {
+  L = layout(); const last = L.R - 1; $('#round').max = last; round = keepRound === undefined ? last : Math.min(last, keepRound); $('#round').value = round;
+  $('#names').replaceChildren(...[...new Set(S[si].source.names)].map(n => el('option', { value: n }))); draw();
+}
+function hit(ev) {
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = (ev.clientY - r.top) / L.geo.k, { cw, W } = L.geo;
+  const s = x > W / 2 ? 1 : 0, col = Math.floor((s ? W - x : x) / cw); if (col > round || col < 0) return null;
+  for (const o of L.info[col].values()) if (y >= o.y && y < o.y + o.m[s].length) return { o, s, col, i: o.m[s][Math.floor(y - o.y)] };
+  return null;
+}
+cv.onmousemove = ev => { const q = hit(ev); if (!q) return hideTip(); const n = q.o.m[q.s].length, names = q.s ? S[si].routes[conv].names : S[si].source.names;
+  showTip(ev, line(el('b', {}, n === 1 ? names[q.i] : `${fmt(n)} components alike`), ` after round ${q.col}`), line(`On the other side: ${fmt(q.o.m[1 - q.s].length)}`), ...(n > 1 && n < 8 ? [line(q.o.m[q.s].map(i => names[i]).join(', '))] : [])); };
+cv.onmouseleave = hideTip;
+cv.onclick = ev => { const q = hit(ev); if (q && !q.s) { chosen = q.i; draw(); } };
+$('#src').append(...S.map((s, i) => el('option', { value: i }, `${s.name} (${fmt(s.source.names.length)})`))); $('#src').value = si;
+$('#src').onchange = e => { si = +e.target.value; chosen = null; reset(); };
+seg($('#conv'), [['syft', 'Syft'], ['cdx2spdx', 'cdx2spdx']], () => conv, v => { conv = v; reset(); });
+seg($('#edges'), [['product', 'All'], ['components', 'Between components only']], () => mode, v => { mode = v; reset(); });
+$('#round').oninput = e => { clearInterval(timer); round = +e.target.value; draw(); };
+$('#play').onclick = () => { clearInterval(timer); round = 0; $('#round').value = 0; draw(); timer = setInterval(() => { if (round >= L.R - 1) return clearInterval(timer); round++; $('#round').value = round; draw(); }, still ? 1500 : 900); };
+$('#purl').setAttribute('aria-pressed', String(revealed));
+$('#purl').onclick = e => { revealed = !revealed; e.target.setAttribute('aria-pressed', String(revealed)); draw(); };
+$('#show').onchange = ego; $('#find').onchange = e => { const i = S[si].source.names.indexOf(e.target.value); if (i >= 0) { chosen = i; draw(); } };
+$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['SBOM', 'Converter', 'Arrows used', 'Components', 'Authorized by hash', 'Matched by shape, by round', 'Same PURL', 'Same identifier'].map((h, i) => el('th', { class: i > 2 ? 'n' : '' }, h)))),
+  el('tbody', {}, ...S.flatMap(s => Object.entries(s.routes).flatMap(([c, r]) => Object.entries(r.views).map(([m, v]) => el('tr', {}, el('td', {}, s.name), el('td', {}, c), el('td', {}, m === 'product' ? 'All' : 'Between components only'),
+    ...[fmt(s.source.names.length), fmt(r.hash_authorized), v.determined.map(fmt).join(' → '), fmt(v.same_purl), fmt(v.same_identifier)].map(x => el('td', { class: 'n' }, x)))))))));
+addEventListener('resize', draw); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+reset(query.has('r') ? +query.get('r') : undefined);
+if (query.get('pick')) { $('#find').value = query.get('pick'); $('#find').onchange({ target: $('#find') }); }
+</script></body></html>

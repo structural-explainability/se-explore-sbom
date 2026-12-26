@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When is it still the same component?</title><style>/*BASE_CSS*/
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 820px) { .tiles { grid-template-columns: 1fr; } }
+.tile { display: block; color: inherit; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.tile:hover { border-color: var(--blue); } .tile div { padding: 12px 16px 16px; } .tile h2 { margin: 0 0 3px; } .tile p { margin: 0; color: var(--ink2); font-size: 14px; }
+.tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: top; border-bottom: 1px solid var(--grid); }
+</style></head><body><main><nav></nav>
+<h1>When is it still the same component?</h1>
+<p class="lead">A converter turns one software bill of materials into another. Which record became which, and how would you know? Four views of the evidence in eight public SBOMs and their conversions, from the study behind the ChainSEC 2027 poster.</p>
+<div class="tiles" id="tiles"></div>
+<p class="basis registered" style="margin-top:22px"><b>Registered result.</b> Taken directly from the pilot’s frozen record.</p>
+<p class="basis exploratory"><b>Exploratory.</b> Computed here from the same preserved documents, after the registered results were known.</p>
+<p class="basis hypothetical"><b>Hypothetical.</b> A possibility listed to reason with, not something observed.</p>
+<p class="lead">Every page marks its content in one of these three ways.</p>
+</main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
+const c = DATA.copies, sh = DATA.shape['juice-shop 14.1.1'].syft.product;
+$('#tiles').append(...[
+  ['copies', 'Which copy is which?', `${c.ambiguous} records look identical. A hash allows about 5 × 10⁶⁹ pairings. Two steps up the tree leave one.`],
+  ['shape', 'Known by its connections', `After one converter, hashes settle none of 1,115 components, yet dependency arrows alone match ${sh.determined.at(-1)}. Another converter drops 71 arrows. Pictured: ${DATA.shape['juice-shop 14.1.1'].cdx2spdx.product.determined.at(-1)} matches are left.`],
+  ['field', 'What the evidence settles', 'Each converter keeps evidence the other drops. Change what counts and watch 4,189 components respond.'],
+  ['worlds', 'Every way it could have gone', 'Some claims are settled before you know which copy is which. Others never are.']
+].map(([f, t, s]) => el('a', { class: 'tile', href: f + '.html' }, el('img', { src: `assets/${f}.png`, alt: '' }), el('div', {}, el('h2', {}, t), el('p', {}, s)))));
+</script></body></html>

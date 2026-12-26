@@ -1,0 +1,52 @@
+# ============================================================
+# CITATION.cff (How to cite this project)
+# ============================================================
+# REQ.UNIVERSAL: Professional open projects SHOULD include this file.
+# May reference upstream dependencies, but must not refer to downstream.
+# USAGE: See https://citation-file-format.github.io/ for details.
+# check with:
+# uvx cffconvert --validate
+
+cff-version: "1.2.0"
+message: "If you use this work, please cite it using the metadata in CITATION.cff."
+type: software
+
+title: "SE Explore: SBOM"
+version: "0.1.0"
+date-released: "2026-12-26"
+
+authors:
+  - family-names: Case
+    given-names: Denise M.
+    orcid: "https://orcid.org/0000-0001-6165-7389"
+    affiliation: "Northwest Missouri State University, School of Computer Science and Information Systems, Maryville, MO, USA"
+
+repository-code: "https://github.com/structural-explainability/se-explore-sbom"
+url: "https://structural-explainability.github.io/se-explore-sbom/"
+
+license: Apache-2.0
+
+abstract: >
+  SE Explore: SBOM provides interactive views of the evidence for
+  component correspondence when a software bill of materials (SBOM) is
+  converted from one format to another. Four investigations ask what tells
+  identical records apart, how much the dependency structure can identify
+  with every name hidden, how the admitted evidence changes what can be
+  determined, and which claims hold whatever happened. The views use eight
+  public CycloneDX SBOMs and their conversions to SPDX by two tools. Each
+  page marks its content as a registered result, an exploratory result, or
+  a hypothetical possibility. The project is part of Structural
+  Explainability.
+
+keywords:
+  - component-identity
+  - correspondence
+  - cyclonedx
+  - evidence
+  - information-visualization
+  - interactive-visualization
+  - partial-information
+  - software-bill-of-materials
+  - software-supply-chain
+  - spdx
+  - structural-explainability

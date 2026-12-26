@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which copy is which?</title>
+<style>/*BASE_CSS*/
+.big { font-size: clamp(30px, 5.4vw, 58px); font-weight: 650; line-height: 1.05; letter-spacing: -.02em; }
+.digits { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--ink2); overflow-wrap: anywhere; min-height: 17px; }
+.knots { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 10px; }
+.knot { all: unset; cursor: pointer; text-align: center; font-size: 11px; color: var(--ink2); width: 82px; border-radius: 6px; padding: 4px 2px; }
+.knot:hover { background: var(--wash); } .knot[aria-pressed="true"] { background: var(--wash); box-shadow: inset 0 0 0 1.5px var(--blue); color: var(--ink); }
+.knot span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s { fill: none; stroke: var(--orange); stroke-width: 1; opacity: .62; transition: opacity .6s, stroke .6s; }
+.s.gone { opacity: 0; } .s.one { stroke: var(--blue); stroke-width: 1.6; opacity: 1; }
+.dot { fill: var(--ink); }
+#detail .s { stroke-width: 1.6; } #detail .s.one { stroke-width: 2.6; } #detail .dim .s:not(.on) { opacity: .08; } #detail .dim .s.gone { opacity: 0; }
+#detail text { font-size: 13px; } #detail text.anc { fill: var(--ink2); } #detail tspan.used { fill: var(--blue); font-weight: 650; }
+.q { border-top: 3px solid var(--grid); padding-top: 8px; } .q b { display: block; font-size: 18px; } .q.done { border-color: var(--blue); } .q.open { border-color: var(--orange); }
+</style></head><body><main><nav></nav>
+<h1>Which copy is which?</h1>
+<p class="lead">Juice Shop 14.1.1 installs some packages many times. The copies have the same name, version, PURL and SHA-512, so after conversion to SPDX the hash links every copy to every copy. Each knot is one package: source copies on the left, converted copies on the right.</p>
+<div class="controls"><div><span class="label">Evidence admitted</span><div id="stage"></div></div><button class="act" id="path" aria-pressed="false">Check against install paths</button></div>
+<div class="card"><div class="big num" id="ways"></div><div class="digits" id="digits"></div><p id="say" style="margin:6px 0 0"></p>
+<p id="pathsay" hidden style="margin:8px 0 0"></p></div>
+<div class="two card"><div class="q done"><span class="lead">Did each copy's PURL survive?</span><b id="q1"></b><span id="q1s" class="lead"></span></div><div class="q" id="q2box"><span class="lead">Which converted copy is this one?</span><b id="q2"></b><span id="q2s" class="lead"></span></div></div>
+<div class="card"><h2>All 52 packages</h2><div class="legend"><span><i style="background:var(--orange)"></i>still one of several candidates</span><span><i style="background:var(--blue)"></i>only candidate left</span></div><div class="knots" id="knots"></div></div>
+<div class="card"><h2 id="dt"></h2><p class="lead" id="ds"></p><div class="scroll"><div id="detail"></div></div><p id="dh" class="mono" style="min-height:20px"></p></div>
+<p class="basis registered"><b>Registered result (Freeze 04).</b> These 189 occurrences are classified <i>ambiguous</i> under both hash policies, with the same candidates. That record is unchanged.</p>
+<p class="basis exploratory"><b>Exploratory.</b> The narrowing was computed after the registered results were known. It assumes that each source copy has one counterpart among its hash matches, that no two share one, and that the converter keeps each copy under its own parent. A single surviving assignment is the only one that fits those assumptions. It is not a log of what the converter did.</p>
+<p class="basis exploratory"><b>Install paths.</b> The converter copies each source record's install path into an annotation on the SPDX package. The narrowing never reads it. Paths and nesting both come from one npm install, so their agreement is a cross-check, not independent proof.</p>
+<details><summary>Table</summary><div class="scroll" id="table"></div></details>
+</main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
+const G = DATA.groups, C = DATA.checks;
+let stage = Math.min(2, +(query.get('stage') || 0)), pick = Math.max(0, G.findIndex(g => g.name + '@' + g.version === (query.get('g') || 'kind-of@3.2.2')));
+const TEXT = [
+  'one-to-one ways to pair the source copies with converted copies that share their hash.',
+  'ways left once each copy must sit under the counterpart of its own parent. For nine copies the parent is itself a copy. One of the nine follows by elimination, and eight stay open.',
+  'way left. Those parents are now settled, and they settle their children.'];
+function strands(g, st, x0, x1, y, sel) {
+  const out = [];
+  g.sources.forEach((s, i) => s.options[0].forEach(j => {
+    const live = s.options[st].includes(j), one = live && s.options[st].length === 1, m = (x0 + x1) / 2;
+    out.push(sv('path', { d: `M${x0},${y(i)}C${m},${y(i)} ${m},${y(j)} ${x1},${y(j)}`, class: 's' + (live ? '' : ' gone') + (one ? ' one' : '') + (sel === i ? ' on' : ''), 'data-i': i, 'data-j': j }));
+  }));
+  return out;
+}
+const knotEls = G.map((g, k) => {
+  const n = g.sources.length, h = n * 9 + 6, y = i => 7 + i * 9;
+  const svg = sv('svg', { width: 70, height: h, viewBox: `0 0 70 ${h}`, 'aria-hidden': 'true' }, ...strands(g, stage, 6, 64, y),
+    ...g.sources.flatMap((_, i) => [sv('circle', { cx: 5, cy: y(i), r: 2.4, class: 'dot' }), sv('circle', { cx: 65, cy: y(i), r: 2.4, class: 'dot' })]));
+  return el('button', { class: 'knot', type: 'button', title: `${g.name}@${g.version}, ${n} copies`, onclick: () => { pick = k; draw(); } }, svg, el('span', {}, g.name), el('span', {}, g.version));
+});
+$('#knots').append(...knotEls);
+function restage(root, g) {
+  for (const p of root.querySelectorAll('.s')) {
+    const o = g.sources[+p.dataset.i].options[stage], live = o.includes(+p.dataset.j);
+    p.classList.toggle('gone', !live); p.classList.toggle('one', live && o.length === 1);
+  }
+}
+function big(s) {
+  if (s.length < 10) return fmt(s);
+  const e = String(s.length - 1).split('').map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+  return `${(+(s.slice(0, 4)) / 1000).toFixed(2)} × 10${e}`;
+}
+let shown = -1;
+function draw() {
+  const g = G[pick];
+  $('#ways').textContent = big(DATA.ways[stage]);
+  $('#digits').textContent = stage ? '' : DATA.ways[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  $('#say').textContent = TEXT[stage];
+  $('#q1').textContent = 'Yes, if its counterpart is any hash match';
+  $('#q1s').textContent = `All ${fmt(C.candidates)} candidate links lead to a record with the same PURL. It does not matter which one is right. More evidence changes nothing here.`;
+  const done = C.settled_by_round[stage];
+  $('#q2').textContent = done === C.ambiguous ? `One candidate for all ${C.ambiguous}` : done ? `One candidate for ${done} of ${C.ambiguous}` : 'Cannot be told';
+  $('#q2s').textContent = done === C.ambiguous ? 'Under the stated assumptions.' : 'The hash gives no way to choose.';
+  if (done) $('#q2s').textContent = 'Under the stated assumptions.';
+  $('#q2box').className = 'q ' + (done === C.ambiguous ? 'done' : 'open');
+  knotEls.forEach((e, k) => { e.setAttribute('aria-pressed', String(k === pick)); restage(e, G[k]); });
+  if (shown !== pick) { detail(g); shown = pick; } else restage($('#detail'), g);
+  $('#detail').querySelectorAll('tspan[data-up]').forEach(t => t.classList.toggle('used', stage > 0 && +t.dataset.up === 1));
+  $('#dt').textContent = `${g.name}@${g.version}: ${g.sources.length} copies`;
+  $('#ds').textContent = `Alone, this package allows ${fmt(g.ways[0])} pairings, then ${fmt(g.ways[1])}, then ${fmt(g.ways[2])}. Point at a copy to follow it.`;
+}
+function detail(g) {
+  const n = g.sources.length, h = n * 30 + 34, W = 1160, xa = 440, xb = 720, y = i => 44 + i * 30;
+  const label = (chain, x, anchor, i) => {
+    const t = sv('text', { x, y: y(i) + 4, 'text-anchor': anchor, class: 'anc' });
+    const parts = chain.map((c, k) => [c.replace(/^(.{30}).{3,}$/, '$1…'), chain.length - k]);
+    if (anchor === 'start') parts.reverse();
+    parts.forEach(([c, up], k) => { if (k) t.append(sv('tspan', {}, anchor === 'end' ? '  ›  ' : '  ‹  ')); t.append(sv('tspan', { 'data-up': up }, c)); });
+    return t;
+  };
+  const svg = sv('svg', { width: W, height: h, viewBox: `0 0 ${W} ${h}`, role: 'img', 'aria-label': 'Candidate links between source copies and converted copies' },
+    sv('text', { x: xa, y: 16, 'text-anchor': 'end' }, 'Source (CycloneDX): installed inside'), sv('text', { x: xb, y: 16 }, 'Converted (SPDX): contained by'),
+    ...strands(g, stage, xa + 8, xb - 8, y));
+  g.sources.forEach((s, i) => {
+    const on = () => { svg.classList.add('dim'); svg.querySelectorAll('.s').forEach(p => p.classList.toggle('on', +p.dataset.i === i));
+      $('#dh').textContent = `source path ${s.path}`; };
+    const off = () => { svg.classList.remove('dim'); $('#dh').textContent = ''; };
+    svg.append(label(s.chain, xa - 8, 'end', i), sv('circle', { cx: xa + 4, cy: y(i), r: 5, class: 'dot' }),
+      sv('rect', { x: 0, y: y(i) - 14, width: xa + 14, height: 28, fill: 'transparent', tabindex: 0, 'aria-label': s.path, onmouseenter: on, onmouseleave: off, onfocus: on, onblur: off }));
+  });
+  g.targets.forEach((t, j) => svg.append(sv('circle', { cx: xb - 4, cy: y(j), r: 5, class: 'dot' }), label(t.chain, xb + 8, 'start', j)));
+  $('#detail').replaceChildren(svg);
+}
+const paint = seg($('#stage'), [[0, 'Content hash'], [1, '+ settled parent'], [2, '+ parent’s parent']], () => stage, v => { stage = v; draw(); });
+$('#path').onclick = e => {
+  const on = $('#pathsay').hidden; $('#pathsay').hidden = !on; e.target.setAttribute('aria-pressed', String(on));
+  $('#pathsay').textContent = `The install path recorded on both sides agrees for ${C.install_path_agrees} of ${C.ambiguous} narrowed pairs, and for ${C.install_path_agrees_authorized} of ${C.components - C.ambiguous} pairs that the hash alone settled. Dependency links, used in place of containment, choose the same copy for ${C.dependency_route_agrees} of ${C.ambiguous}.`;
+};
+if (query.get('path')) $('#path').click();
+$('#table').append(el('table', {}, el('thead', {}, el('tr', {}, ...['Package', 'Copies', 'Pairings by hash', '+ settled parent', '+ parent’s parent'].map((h, i) => el('th', { class: i ? 'n' : '' }, h)))),
+  el('tbody', {}, ...G.map(g => el('tr', {}, el('td', {}, `${g.name}@${g.version}`), el('td', { class: 'n' }, String(g.sources.length)), ...g.ways.map(w => el('td', { class: 'n' }, fmt(w))))))));
+draw();
+</script></body></html>

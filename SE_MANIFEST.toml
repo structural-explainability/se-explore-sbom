@@ -1,0 +1,92 @@
+# ============================================================
+# SE_MANIFEST.toml (Repository Declaration)
+# ============================================================
+# validate with:
+# uvx se-manifest-schema validate-manifest --strict
+
+schema = "se-manifest-schema"
+schema_version = "0.9.0"
+schema_url = "https://raw.githubusercontent.com/structural-explainability/se-manifest-schema/main/manifest-schema.toml"
+
+# === Framework Context ===
+
+[meta]
+framework = "Structural Explainability"
+framework_url = "https://github.com/structural-explainability"
+purpose = "Declares this repository's role in the Structural Explainability ecosystem."
+
+# === Repository Identity ===
+
+[repository]
+organization = "structural-explainability"
+name = "se-explore-sbom"
+class = "explore"
+kind = "sbom"
+status = "active"
+since = "2026"
+summary = "Interactive views of the evidence for component correspondence in SBOM conversion."
+
+# === Layer Position ===
+
+[layer]
+space = "research"
+role = "explore"
+
+# === Dependency Declarations ===
+
+[depends]
+required = []
+optional = []
+
+# === Provided Artifacts ===
+
+[provides]
+artifacts = []
+
+# === Scope ===
+
+[scope]
+includes = [
+    "interactive views of evidence for component correspondence in SBOM conversion",
+    "comparison of identical component records by containment",
+    "matching of components by dependency structure under a stated assumption",
+    "comparison of what each converter keeps",
+    "investigation of how the admitted evidence changes what can be determined",
+    "claims that hold across all remaining possibilities",
+    "marks for registered, exploratory, and hypothetical content",
+    "reproducible generation of evidence files and interactive views",
+]
+
+excludes = [
+    "changes to the pilot's frozen record or registered findings",
+    "determination of which record a converter made from which",
+    "SBOM generation, conversion, or format validation",
+    "framework-level theory definitions",
+    "shared visualization infrastructure",
+    "manifest schema authority",
+    "manifest validation rule ownership",
+]
+
+# === Validation ===
+
+[validation]
+entrypoint = "uvx se-manifest-schema validate-manifest"
+strict_entrypoint = "uvx se-manifest-schema validate-manifest --strict"
+tag_entrypoint = "uvx se-manifest-schema check-version --require-tag"
+
+# === Governance ===
+
+[naming]
+pattern = "se-explore-sbom"
+
+[governance]
+authority = "structural-explainability"
+
+# === External references ===
+
+[citation]
+cff = "CITATION.cff"
+preferred = "software"
+
+[traceability]
+identifier_map = "none"

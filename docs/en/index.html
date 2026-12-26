@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When is it still the same component?</title><style>/* Palette and surfaces follow the se-math-ops observatory pages. */
+:root {
+  color-scheme: light;
+  --surface: #ffffff; --page: #f9f9f9; --ink: #191919; --ink2: #5f5f5f;
+  --grid: #e7e7e7; --axis: #b9b9b9; --border: rgba(11,11,11,.12);
+  --blue: #257de0; --orange: #f47230; --aqua: #00b894; --wash: rgba(37,125,224,.08);
+  --quiet: #d9d9d9; --silent: #efefef; --action: #1f7a34; --action-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #191919; --page: #0b0b0b; --ink: #efefef; --ink2: #a3a3a3;
+    --grid: #303030; --axis: #5a5a5a; --border: rgba(255,255,255,.14);
+    --blue: #338ced; --orange: #e76624; --aqua: #00a888; --wash: rgba(51,140,237,.14);
+    --quiet: #4a4a4a; --silent: #262626; --action: #238636;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #191919; --page: #0b0b0b; --ink: #efefef; --ink2: #a3a3a3;
+  --grid: #303030; --axis: #5a5a5a; --border: rgba(255,255,255,.14);
+  --blue: #338ced; --orange: #e76624; --aqua: #00a888; --wash: rgba(51,140,237,.14);
+  --quiet: #4a4a4a; --silent: #262626; --action: #238636;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 14px 20px 48px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--grid); margin-bottom: 18px; }
+nav a { color: var(--ink2); text-decoration: none; padding: 3px 0; }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { color: var(--ink); font-weight: 600; box-shadow: 0 2px 0 var(--blue); }
+h1 { font-size: 27px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 6px; }
+p { margin: 0 0 10px; max-width: 78ch; }
+a { color: var(--blue); }
+.lead { color: var(--ink2); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 16px 18px; margin: 0 0 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; margin: 12px 0; }
+.controls > div > span.label { display: block; font-size: 12px; color: var(--ink2); margin-bottom: 3px; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 7px; overflow: hidden; }
+.seg button { font: inherit; font-size: 14px; border: 0; background: var(--surface); color: var(--ink);
+  padding: 6px 13px; cursor: pointer; min-height: 34px; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+button.act { font: inherit; font-size: 14px; border: 0; border-radius: 7px; background: var(--action);
+  color: var(--action-ink); padding: 7px 14px; min-height: 34px; cursor: pointer; }
+button.act[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+:is(button, a, select, input, summary, [tabindex]):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+select, input[type=search] { font: inherit; font-size: 14px; padding: 5px 9px; border-radius: 7px; min-height: 34px;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink); max-width: 100%; }
+label.check { display: inline-flex; gap: 7px; align-items: center; cursor: pointer; min-height: 34px; }
+.legend { display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: 13px; color: var(--ink2); margin: 6px 0; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.basis { font-size: 13px; border-left: 3px solid var(--axis); padding: 2px 0 2px 11px; margin: 10px 0; color: var(--ink2); max-width: 88ch; }
+.basis b { color: var(--ink); }
+.basis.registered { border-left: 5px double var(--ink); }
+.basis.exploratory { border-left-style: dashed; }
+.basis.hypothetical { border-left-style: dotted; }
+.num { font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 820px) { .two { grid-template-columns: 1fr; } h1 { font-size: 23px; } main { padding: 12px 14px 40px; } }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--ink2); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+summary { cursor: pointer; color: var(--ink2); padding: 4px 0; }
+code, .mono { font: 12.5px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+svg text { font-family: inherit; fill: var(--ink); }
+.tip { position: fixed; z-index: 9; pointer-events: none; display: none; max-width: 330px; font-size: 13px;
+  background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 7px 10px;
+  box-shadow: 0 3px 12px rgba(0,0,0,.18); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 820px) { .tiles { grid-template-columns: 1fr; } }
+.tile { display: block; color: inherit; text-decoration: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.tile:hover { border-color: var(--blue); } .tile div { padding: 12px 16px 16px; } .tile h2 { margin: 0 0 3px; } .tile p { margin: 0; color: var(--ink2); font-size: 14px; }
+.tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: top; border-bottom: 1px solid var(--grid); }
+</style></head><body><main><nav></nav>
+<h1>When is it still the same component?</h1>
+<p class="lead">A converter turns one software bill of materials into another. Which record became which, and how would you know? Four views of the evidence in eight public SBOMs and their conversions, from the study behind the ChainSEC 2027 poster.</p>
+<div class="tiles" id="tiles"></div>
+<p class="basis registered" style="margin-top:22px"><b>Registered result.</b> Taken directly from the pilot’s frozen record.</p>
+<p class="basis exploratory"><b>Exploratory.</b> Computed here from the same preserved documents, after the registered results were known.</p>
+<p class="basis hypothetical"><b>Hypothetical.</b> A possibility listed to reason with, not something observed.</p>
+<p class="lead">Every page marks its content in one of these three ways.</p>
+</main><script type="application/json" id="data">{"field":{"cdx2spdx":{"none00":{"-":4189},"none01":{"-":1957,"1":1342,"2":890},"none10":{"-":3807,"1":20,"2":362},"none11":{"-":1957,"1":1385,"2":847},"all00":{"-":18,"1":3982,"2":189},"all01":{"-":18,"1":4171},"all10":{"-":18,"1":4171},"all11":{"-":18,"1":4171},"strong00":{"-":1142,"1":2858,"2":189},"strong01":{"-":1142,"1":3047},"strong10":{"-":1142,"1":3047},"strong11":{"-":1142,"1":3047}},"syft":{"none00":{"-":4189},"none01":{"-":1957,"1":1342,"2":890},"none10":{"-":4189},"none11":{"-":1957,"1":1342,"2":890},"all00":{"-":18,"0":4171},"all01":{"-":1957,"1":1342,"2":890},"all10":{"-":4189},"all11":{"-":1957,"1":1342,"2":890},"strong00":{"-":1142,"0":3047},"strong01":{"-":1957,"1":1342,"2":890},"strong10":{"-":4189},"strong11":{"-":1957,"1":1342,"2":890}}},"field_determined_and_same_purl":{"cdx2spdx":{"none00":[0,0],"none01":[1342,1342],"none10":[20,20],"none11":[1385,1385],"all00":[3982,3982],"all01":[4171,4171],"all10":[4171,4171],"all11":[4171,4171],"strong00":[2858,2858],"strong01":[3047,3047],"strong10":[3047,3047],"strong11":[3047,3047]},"syft":{"none00":[0,0],"none01":[1342,1342],"none10":[0,0],"none11":[1342,1342],"all00":[0,0],"all01":[1342,1342],"all10":[0,0],"all11":[1342,1342],"strong00":[0,0],"strong01":[1342,1342],"strong10":[0,0],"strong11":[1342,1342]}},"copies":{"components":1115,"ambiguous":189,"candidates_with_same_purl":925,"candidates":925,"settled_by_round":[0,180,189],"one_to_one":true,"every_target_used":true,"install_path_agrees":189,"install_path_agrees_authorized":926,"containment_preserved":true,"containment_edges":278,"dependency_route_agrees":189,"ways":["4889967284743383334622291152080739729973368884371128320000000000000000","40320","1"],"groups":52},"shape":{"juice-shop 14.1.1":{"cdx2spdx":{"components":{"linked":1103,"determined":[0,37,569,757,805,810,812,814],"same_purl_by_round":[0,37,569,757,805,810,812,814],"same_purl":814,"same_identifier":814},"product":{"linked":1115,"determined":[0,30,340,283,156,64,25,11],"same_purl_by_round":[0,30,340,283,156,64,25,11],"same_purl":11,"same_identifier":11}},"syft":{"components":{"linked":1103,"determined":[0,37,569,757,805,810,812,814],"same_purl_by_round":[0,37,569,757,805,810,812,814],"same_purl":814,"same_identifier":814},"product":{"linked":1115,"determined":[0,45,572,760,806,811,813,815],"same_purl_by_round":[0,45,572,760,806,811,813,815],"same_purl":815,"same_identifier":815}}},"keycloak 10.0.2":{"cdx2spdx":{"components":{"linked":796,"determined":[0,26,291,373,404],"same_purl_by_round":[0,26,291,373,404],"same_purl":404,"same_identifier":404},"product":{"linked":796,"determined":[0,26,291,373,404],"same_purl_by_round":[0,26,291,373,404],"same_purl":404,"same_identifier":404}},"syft":{"components":{"linked":796,"determined":[0,26,291,373,404],"same_purl_by_round":[0,26,291,373,404],"same_purl":404,"same_identifier":404},"product":{"linked":796,"determined":[0,26,291,373,404],"same_purl_by_round":[0,26,291,373,404],"same_purl":404,"same_identifier":404}}},"proton-bridge 1.6.3":{"cdx2spdx":{"components":{"linked":166,"determined":[0,9,49,62],"same_purl_by_round":[0,9,49,62],"same_purl":62,"same_identifier":62},"product":{"linked":200,"determined":[0,6,23,11],"same_purl_by_round":[0,6,23,11],"same_purl":11,"same_identifier":11}},"syft":{"components":{"linked":166,"determined":[0,9,49,62],"same_purl_by_round":[0,9,49,62],"same_purl":62,"same_identifier":62},"product":{"linked":200,"determined":[0,12,56,70],"same_purl_by_round":[0,12,56,70],"same_purl":70,"same_identifier":70}}},"proton-bridge 1.8.0":{"cdx2spdx":{"components":{"linked":167,"determined":[0,9,51,62],"same_purl_by_round":[0,9,51,62],"same_purl":62,"same_identifier":62},"product":{"linked":200,"determined":[0,6,23,11],"same_purl_by_round":[0,6,23,11],"same_purl":11,"same_identifier":11}},"syft":{"components":{"linked":167,"determined":[0,9,51,62],"same_purl_by_round":[0,9,51,62],"same_purl":62,"same_identifier":62},"product":{"linked":200,"determined":[0,11,55,66],"same_purl_by_round":[0,11,55,66],"same_purl":66,"same_identifier":66}}}},"provenance":{"pilot":"se-pilot-identity-preservation-supply-chain-software","pilot_commit":"86fd0e71d4a698746eed7daa5b9012eef20ffbfe","input_sha256":{"gen-cyclonedx-9dcf635da297/source":"9dcf635da297fbc9ce6c2d4d78c6998ac1b00ef44514d771ad8663510ef444be","gen-cyclonedx-9dcf635da297/cdx2spdx":"ee81c12bc8386e0ddd543826bd492f492141a4993e1d7ac75a0916b4637259b3","gen-cyclonedx-9dcf635da297/syft":"2f5691a8d761f42ad3daa23277e2bc33d3e87ccd00bd7d2422a6df4e8c5ed2de","gen-cyclonedx-001a52237a69/source":"001a52237a6949a10fda48b55fec6bd6d55b7aca5f6e7797b221884ee7eabcb8","gen-cyclonedx-001a52237a69/cdx2spdx":"397ec0ddfc6ee934d60066458e04792d2f34acb67207a53b01c661a2c7e6cecb","gen-cyclonedx-001a52237a69/syft":"a03e92ef1077225b5354bc2709953bf18b2e04100af6202523b37cd7dc8a2da4","gen-cyclonedx-9179c4025ab4/source":"9179c4025ab445b794c41465daca70f1a70a04d241811e5644879a5e5c0fc767","gen-cyclonedx-9179c4025ab4/cdx2spdx":"3f0c5acf445a80a5f6a54aa970c2cdf60d46075afa82f513a22d5034ed24e474","gen-cyclonedx-9179c4025ab4/syft":"4f288e7cb95f902640c391f3466e2cd492a7838305b2f0ae4772c4982d626102","gen-cyclonedx-f1c2f23c4645/source":"f1c2f23c46450eaacf9e15df80d0992a2ae298ca431d29f79d712250f5f713be","gen-cyclonedx-f1c2f23c4645/cdx2spdx":"bebe976d10af5795527992bd30bdcfb751ee8844dad1bea889e44b2f201b7d4e","gen-cyclonedx-f1c2f23c4645/syft":"2526da94f08176162bd4adb62ba72574e111ce361863437624295354baad9d70","gen-cyclonedx-0fc86e0249ef/source":"0fc86e0249efec42b553d629776dd88f363212d78a9a4a58822441e372f537f1","gen-cyclonedx-0fc86e0249ef/cdx2spdx":"164256f806032ea0878c29895676e57388394112ba3fe933b7cac679ffe41817","gen-cyclonedx-0fc86e0249ef/syft":"d58869357d21ca0d31179a5b6962b5fdeb4dc79b79dbe5d73baae6ab4f8e6f86","gen-cyclonedx-2e4891eb0992/source":"2e4891eb09928d6c0418a2f619399cb859c3a4aa6b9f7a7d0db3db31e941687f","gen-cyclonedx-2e4891eb0992/cdx2spdx":"35c85fe08915d49f8f6cf1125e12891bf0b50b1b5afb23a6321b6df80bbcf734","gen-cyclonedx-2e4891eb0992/syft":"d3f769fc026593af4aad6808b564c12041de636eab86fdc72eec1a0d37e8468d","gen-cyclonedx-445136956fe1/source":"445136956fe117254a3da0ed8d1a3fc176585a1c8ba0bd9144fcae916f4d3ba2","gen-cyclonedx-445136956fe1/cdx2spdx":"3454fbf09ac9c63f322d18526db8d65773ad290a54bcd6c4e4022736e8a344a4","gen-cyclonedx-445136956fe1/syft":"0db6487edb688d8682d1effc29431fdde77bed70dbf4d91bed644e484f546ab1","gen-cyclonedx-a2e17be40185/source":"a2e17be40185098cd40d162f18e2744652a8118cb807093796173114372b6baa","gen-cyclonedx-a2e17be40185/cdx2spdx":"ae3fc9b17c2702d14f206e40f0d70585964ebae6660f8aa0a4f2290f0405663a","gen-cyclonedx-a2e17be40185/syft":"3d9be77ad3eb5a1075347c60f58f501e82dbb96c089c6809f88d8efad5fc24e5"}}}</script><script>const $ = (s, r = document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const DATA = JSON.parse($('#data').textContent);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v);
+  e.append(...kids); return e;
+}
+function sv(tag, attrs = {}, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : e.setAttribute(k, v);
+  e.append(...kids); return e;
+}
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const fmt = n => Number(n).toLocaleString('en-US');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function seg(host, options, get, set) {
+  const box = el('div', { class: 'seg', role: 'group' });
+  const paint = () => [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', String(options[i][0] === get())));
+  for (const [value, text] of options) box.append(el('button', { type: 'button', onclick: () => { set(value); paint(); } }, text));
+  host.replaceChildren(box); paint(); return paint;
+}
+const tip = document.body.appendChild(el('div', { class: 'tip', role: 'status' }));
+function showTip(ev, ...content) {
+  tip.replaceChildren(...content); tip.style.display = 'block';
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.max(6, Math.min(ev.clientX + 14, innerWidth - r.width - 8)) + 'px';
+  tip.style.top = (ev.clientY + r.height + 22 > innerHeight ? ev.clientY - r.height - 12 : ev.clientY + 16) + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+const line = (...t) => el('div', {}, ...t);
+/* Reads state from the address, so a view can be linked and captured. */
+const query = new URLSearchParams(location.hash.slice(1));
+if (query.get('theme')) document.documentElement.dataset.theme = query.get('theme');
+{
+  const here = location.pathname.split('/').pop() || 'index.html';
+  $('nav').append(...[['index', 'Overview'], ['copies', 'Which copy is which?'], ['shape', 'Known by its connections'],
+    ['field', 'What the evidence settles'], ['worlds', 'Every way it could have gone']].map(([f, t]) => {
+    const a = el('a', { href: f + '.html' }, t);
+    if (here === f + '.html') a.setAttribute('aria-current', 'page');
+    return a;
+  }));
+}
+
+const c = DATA.copies, sh = DATA.shape['juice-shop 14.1.1'].syft.product;
+$('#tiles').append(...[
+  ['copies', 'Which copy is which?', `${c.ambiguous} records look identical. A hash allows about 5 × 10⁶⁹ pairings. Two steps up the tree leave one.`],
+  ['shape', 'Known by its connections', `After one converter, hashes settle none of 1,115 components, yet dependency arrows alone match ${sh.determined.at(-1)}. Another converter drops 71 arrows. Pictured: ${DATA.shape['juice-shop 14.1.1'].cdx2spdx.product.determined.at(-1)} matches are left.`],
+  ['field', 'What the evidence settles', 'Each converter keeps evidence the other drops. Change what counts and watch 4,189 components respond.'],
+  ['worlds', 'Every way it could have gone', 'Some claims are settled before you know which copy is which. Others never are.']
+].map(([f, t, s]) => el('a', { class: 'tile', href: f + '.html' }, el('img', { src: `assets/${f}.png`, alt: '' }), el('div', {}, el('h2', {}, t), el('p', {}, s)))));
+</script></body></html>
