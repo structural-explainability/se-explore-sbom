@@ -11,6 +11,11 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+### Added
+
+- A footer on every page: this repository on GitHub, Structural Explainability,
+  and ChainSEC 2027.
+
 ---
 
 ## [0.2.1] - 2026-12-26
