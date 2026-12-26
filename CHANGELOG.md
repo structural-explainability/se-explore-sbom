@@ -11,6 +11,13 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
+### Changed
+
+- "SBOMs for Engineers" says when a list of PURLs is enough, and when a question
+  about one of several identical copies needs more.
+- The overview says "computer program" and "SBOM converter".
+- Unclear pronouns in the overview and introduction replaced with the nouns meant.
+
 ---
 
 ## [0.2.0] - 2026-12-26

@@ -7,7 +7,7 @@
 .tile img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; object-position: top; border-bottom: 1px solid var(--grid); }
 </style></head><body><main><nav></nav>
 <h1>When is it still the same component?</h1>
-<p class="lead">A software bill of materials (SBOM) lists the components in a program. A converter (cdx2spdx or Syft) rewrites that list from one format (CycloneDX) to another (SPDX). Which component record became which, and how would you know? Four views of the evidence in eight public SBOMs, from the study behind the ChainSEC 2027 poster.</p>
+<p class="lead">A software bill of materials (SBOM) lists the components in a computer program. An SBOM converter (cdx2spdx or Syft) rewrites that list from one format (CycloneDX) to another (SPDX). Which component record became which, and how would you know? Four views of the evidence in eight public SBOMs, from the study behind the ChainSEC 2027 poster.</p>
 <p class="card"><b>New to SBOMs?</b> Start with <a href="engineers.html">SBOMs for Engineers</a>, which introduces each term before it is used.</p>
 <div class="tiles" id="tiles"></div>
 <p class="basis registered" style="margin-top:22px"><b>Registered result.</b> Taken directly from the pilot’s frozen record.</p>
@@ -17,7 +17,7 @@
 </main><script type="application/json" id="data">/*DATA*/</script><script>/*BASE_JS*/
 const c = DATA.copies, sh = DATA.shape['juice-shop 14.1.1'].syft.product;
 $('#tiles').append(...[
-  ['copies', 'Which copy is which?', `${c.ambiguous} component records look identical. Their hashes allow about 5 × 10⁶⁹ pairings. What each one is inside, two levels up, leaves one.`],
+  ['copies', 'Which copy is which?', `${c.ambiguous} component records look identical. Their hashes allow about 5 × 10⁶⁹ pairings. Knowing whose folder each copy is installed in, two levels up, leaves one.`],
   ['shape', 'Known by its connections', `After Syft converts, hashes settle none of 1,115 components, yet dependency links alone match ${sh.determined.at(-1)}. cdx2spdx drops 71 of those links. Pictured: ${DATA.shape['juice-shop 14.1.1'].cdx2spdx.product.determined.at(-1)} matches are left.`],
   ['field', 'What the evidence settles', 'cdx2spdx and Syft each keep evidence the other drops. Change what counts and watch 4,189 components respond.'],
   ['worlds', 'Every way it could have gone', 'Some claims are settled before you know which copy is which. Others never are.']

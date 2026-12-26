@@ -110,16 +110,16 @@ table { font-size: 14px; } td:first-child { font-weight: 600; } .yes { color: va
 
 <div class="card"><p class="step">1. The part</p><h2>Component</h2>
 <p>Most software is assembled, not written from scratch. A program may include a thousand ready-made parts, written by other people. Each of those parts is a <dfn>component</dfn>.</p>
-<p>Our program is <b>Juice Shop</b>, version 14.1.1, a practice web store used to teach security. It has 1,115 components. Among them is a small part named <b>kind-of</b>, version 3.2.2. It tells a program what kind of value it has been given.</p></div>
+<p>Our program is <b>Juice Shop</b>, version 14.1.1, a practice web store used to teach security. It has 1,115 components. Among them is a small part named <b>kind-of</b>, version 3.2.2. Its job is to tell a program what kind of value it has been given.</p></div>
 
 <div class="card"><p class="step">2. The parts list</p><h2>SBOM</h2>
-<p>A bill of materials lists every part in a machine. A <dfn>software bill of materials</dfn>, or <dfn>SBOM</dfn>, lists every component in a program. When a component turns out to be defective or dangerous, the SBOM tells you whether you have it.</p></div>
+<p>A bill of materials lists every part in a machine. A <dfn>software bill of materials</dfn>, or <dfn>SBOM</dfn>, lists every component in a program. When a component turns out to be defective or dangerous, the SBOM tells you whether your program includes that component.</p></div>
 
 <div class="card"><p class="step">3. One entry in the parts list</p><h2>Component record</h2>
 <p>An SBOM has one entry for each component. We call that entry a <dfn>component record</dfn>. The component is the part. The component record is what the list says about the part.</p>
 <p>Here is part of a real component record for kind-of, from the SBOM for Juice Shop.</p>
 <div class="scroll"><table id="record"></table></div>
-<p style="margin-top:14px">The <dfn>PURL</dfn> (package URL) is written in a standard way. Read it in pieces:</p>
+<p style="margin-top:14px">The <dfn>PURL</dfn> (package URL) names the component in a standard way. Read it in pieces:</p>
 <div class="purl"><span><b>pkg:</b><small>this is a PURL</small></span><span><b>npm/</b><small>the public catalog it comes from</small></span><span><b>kind-of</b><small>its name</small></span><span><b>@3.2.2</b><small>its version</small></span></div>
 <p>The <dfn>hash</dfn> is a fingerprint. What is fingerprinted is the component’s <b>published package</b>: the file you download from the catalog, here <code>kind-of-3.2.2.tgz</code>. Change anything in that file and the hash changes. Download the same file a thousand times and the hash is the same every time. SHA-512 is the name of the method used to compute this one.</p></div>
 
@@ -127,7 +127,7 @@ table { font-size: 14px; } td:first-child { font-weight: 600; } .yes { color: va
 <p>Two companies can record the same parts on differently designed forms. A <dfn>format</dfn> is the design of the form: which facts go where, and what each one is called. SBOMs have two widely used formats, <b>CycloneDX</b> and <b>SPDX</b>.</p>
 <p>Here is the same kind-of component, recorded in each.</p>
 <div class="scroll"><table id="formats"></table></div>
-<p style="margin-top:12px">The facts are the same. The names of the fields often differ, and each list gives the record its own identifier.</p></div>
+<p style="margin-top:12px">The facts are the same. The names of the fields often differ, and each SBOM gives the component record its own identifier.</p></div>
 
 <div class="card"><p class="step">5. From one form to the other</p><h2>Converter (cdx2spdx and Syft)</h2>
 <p>A <dfn>converter</dfn> is a program that reads an SBOM in one format and writes an SBOM in another. Think of a clerk copying a parts list onto a different company’s form.</p>
@@ -139,24 +139,27 @@ table { font-size: 14px; } td:first-child { font-weight: 600; } .yes { color: va
 <div class="card"><p class="step">6. The question</p><h2>Correspondence</h2>
 <p>Structural Explainability asks when we can say something is still the same, and what evidence supports it. Here, the question is:</p>
 <blockquote>Which component record in the converted SBOM came from which component record in the source SBOM, and how do we know?</blockquote>
-<p>Two records that belong together this way are <dfn>counterparts</dfn>. The full pairing of records is a <dfn>correspondence</dfn>. The converters hand us a new list. They do not hand us the pairing.</p></div>
+<p>Two component records that belong together this way are <dfn>counterparts</dfn>. The full pairing of records is a <dfn>correspondence</dfn>. A converter hands us a new SBOM. It does not hand us the pairing.</p></div>
 
 <div class="card"><p class="step">7. What we have to go on</p><h2>Evidence</h2>
 <p><dfn>Evidence</dfn> is what the two SBOMs record that can support, or rule out, a pairing. We use three kinds:</p>
 <ul><li><b>Hash.</b> Do both component records describe the same published package? Compare the two fingerprints.</li>
-<li><b>Containment.</b> Which component’s folder is this one installed inside? A <dfn>containment</dfn> link records that. The inner component is <i>contained by</i> the outer one.</li>
+<li><b>Containment.</b> Which other component’s folder is this component installed inside? A <dfn>containment</dfn> link records that. The inner component is <i>contained by</i> the outer one.</li>
 <li><b>Dependency.</b> Which component needs which other one to work? A <dfn>dependency</dfn> link records that.</li></ul>
 <div class="nest" role="img" aria-label="Juice Shop's folder contains is-number, whose folder contains kind-of"><span>Juice Shop’s folder</span><div><span>is-number 3.0.0, and its folder</span><div><span>kind-of 3.2.2</span></div></div></div>
 <p>In this picture, kind-of is <b>contained by</b> is-number, because it is installed in is-number’s folder. Separately, is-number <b>depends on</b> kind-of, because it needs kind-of to work. Containment says where a component is. Dependency says what a component needs.</p>
-<p>A hash cannot see any of this. It describes the package that was downloaded, not the place where a copy was installed.</p>
+<p>A hash cannot show where a component is or what it needs. A hash describes the package that was downloaded, not the place where a copy was installed.</p>
 <p>Evidence helps only if the converter kept it. The clerk may leave things off the new form, and each converter leaves off something different.</p>
 <div class="scroll"><table><tr><th>In the source SBOM (Juice Shop, CycloneDX)</th><th>Kept by cdx2spdx?</th><th>Kept by Syft?</th></tr>
 <tr><td>1,115 hashes</td><td class="yes">All</td><td class="no">None</td></tr>
 <tr><td>278 containment links</td><td class="yes">All</td><td class="no">None</td></tr>
 <tr><td>1,775 dependency links</td><td class="no">All but 71</td><td class="yes">All</td></tr>
 <tr><td>1,115 PURLs</td><td class="yes">All</td><td class="yes">All</td></tr></table></div>
-<p style="margin-top:12px"><b>Why not just use the PURL?</b> Whether the PURL survives is one of the things we want to find out. If we used it to make the pairs, every pair would agree by design, and the agreement would tell us nothing. We pair first, then compare PURLs.</p>
-<p><b>Why not the identifier?</b> A converter may write any identifier it likes. When the new one resembles the old one, that is a clue, so we use it only as a check afterward.</p></div>
+<p style="margin-top:12px"><b>Why not just use the PURL?</b> Often, you can. If all we need is a list of PURLs to check for known vulnerabilities, comparing the PURLs in the two SBOMs is enough.
+But if we use the PURL to pair the component records, the pairs will agree because of how we made them.
+We need more when several component records share a PURL and the question is about one of the component records:
+does it describe the installed copy of the component that we patched, reviewed, or marked as not affected?</p>
+<p><b>Why not the identifier?</b> A converter may write any identifier it likes. When the new identifier resembles the old one, that is a clue, so we use it only as a check afterward.</p></div>
 
 <div class="card" id="ask"><p class="step">8. Your turn</p><h2>How would you tell twelve identical parts apart?</h2>
 <p>Imagine twelve identical bolts in one machine. Juice Shop has the software version of that: twelve installed copies of kind-of 3.2.2, each with its own component record in the source SBOM.</p>
@@ -168,7 +171,7 @@ table { font-size: 14px; } td:first-child { font-weight: 600; } .yes { color: va
 
 <div class="card"><p class="step">10. The limit</p><h2>What two lists cannot tell us</h2>
 <p>We are reading the two SBOMs. We did not watch the converter work. Pairing by containment or dependency assumes that the converter copied those links faithfully. If it did not, a single confident answer could still be wrong.</p>
-<p>To know what the converter actually did, we would need its own record of which entry became which.</p></div>
+<p>To know what the converter actually did, we would need its own record of which component record became which.</p></div>
 
 <div class="card"><h2>Terms</h2><div class="scroll"><table id="terms"></table></div></div>
 
