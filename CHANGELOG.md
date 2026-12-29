@@ -16,6 +16,11 @@ and this project adheres to **[Semantic Versioning](https://semver.org/spec/v2.0
 - A footer on every page: this repository on GitHub, Structural Explainability,
   and ChainSEC 2027.
 
+### Changed
+
+- Updated the shared project files with `pup-up`.
+- Docs deployment uses no caches, so that old files are never published.
+
 ---
 
 ## [0.2.1] - 2026-12-26
